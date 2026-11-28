@@ -68,10 +68,10 @@ export function Navbar() {
         {/* Actions */}
         <div className="hidden items-center gap-3 md:flex">
           <Link
-            href="/patient-signIn"
+            href="/asha-signIn"
             className="inline-flex items-center gap-2 border border-[#2C2420] px-5 py-2 text-[12px] tracking-[0.08em] uppercase text-[#2C2420] transition-all duration-300 hover:bg-[#2C2420] hover:text-[#FAF8F5]"
           >
-            Patient Portal
+            ASHA Portal
           </Link>
           <Link
             href="/signIn"
@@ -130,6 +130,13 @@ export function Navbar() {
               </Link>
             ))}
             <div className="mt-3 flex flex-col gap-3 border-t border-[#E8E2D9] pt-5">
+              <Link
+                href="/asha-signIn"
+                className="inline-flex w-fit items-center border border-[#2C2420] px-6 py-2.5 text-[12px] tracking-[0.08em] uppercase text-[#2C2420]"
+                onClick={() => setMobileOpen(false)}
+              >
+                ASHA Portal
+              </Link>
               <Link
                 href="/signIn"
                 className="inline-flex w-fit items-center border border-[#2C2420] px-6 py-2.5 text-[12px] tracking-[0.08em] uppercase text-[#2C2420]"

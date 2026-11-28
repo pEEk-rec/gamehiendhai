@@ -12,6 +12,7 @@ const navItems = [
   { href: "/patients", label: "Patients", icon: "users" },
   { href: "/blood-requests", label: "Blood Requests", icon: "droplet" },
   { href: "/outbreak-watch", label: "Outbreak Watch", icon: "radar" },
+  { href: "/eye-referrals", label: "Eye Referrals", icon: "eye" },
   { href: "/calls", label: "Call Log", icon: "phone" },
   { href: "/follow-ups", label: "Follow-up Cron", icon: "clock" },
   { href: "/availability", label: "Manage Availability", icon: "clock" },

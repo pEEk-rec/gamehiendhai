@@ -15,7 +15,7 @@ const companyLinks = [
 
 const portalLinks = [
   { label: "Physician Sign In", href: "/signIn" },
-  { label: "Patient Portal", href: "/patient-signIn" },
+  { label: "ASHA Portal", href: "/asha-signIn" },
 ];
 
 export function Footer() {
