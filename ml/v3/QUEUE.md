@@ -20,4 +20,12 @@ S4 stays sealed: reported once, at the end. Production models change only if the
 - **Style confound:** `normal` images are mostly stock-style beauty close-ups, pterygium ones are clinical phone close-ups (finger on eyelid). Stats-only probe on S3 = AUC 0.90 (SLID 0.64), so G2's S3 0.986 is largely style. Rules for #6: negatives must be style-matched (cataract/stye/conjunctivitis from the same sources, not stock normals), train on tight eye crops, and **every candidate must beat the stats-only baseline on each held-out source** (shortcut gate) as well as leave-one-source-out AUC.
 - Extras (cheap, no GPU): shortcut-audit slide; camp operational-impact simulation (prevalence 13.2% / 20.3%); ICMR gains chart; shadow-mode doctor-feedback endpoint + live shadow-accuracy counter; stress test (mandatory in final plan).
 
+### Rules added 04:40 (user review)
+- **YOLO `eye` = the visible eye opening, everywhere**: pool `normal` boxes, S3 `eye` masks, and for SLID the bbox of cornea + conjunctiva annotations (not cornea alone). Crop from the eye box with a fixed margin.
+- **Group augmented copies with their original before any split** (SE_Mongta: 13.7k files from ~3.6k originals).
+- **Style matching in YOLO too**: stock-beauty `normal` images are used for the `eye` class only; the pterygium class must see clinical-style negatives (cataract, stye, conjunctivitis from the same sources). Run the stats-only probe on YOLO's pterygium confidence.
+- **Retry `kyudi/eye-condision` (Folder Structure)**: the only pool source with pinguecula (human task).
+- **Camp simulation guard**: slit-lamp numbers apply to the validated path only; the phone path is simulated as shadow mode (everyone goes to doctor review) and shows the workload.
+- Next numbers wanted: G3 lesion IoU vs production, YOLO eye-found rate on S3/S4, pool audit counts after grouping copies.
+
 Parked (not forgotten): stress test (mandatory in the final plan), repeatability, risk-model retrain, edge/PWA, G1 folds 2-4, fold-1 calibration refresh.

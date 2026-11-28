@@ -47,6 +47,8 @@ until then they are on `/api/demo/analyze` only.
 | `reasons` | string[] | top reasons for the tier, display as bullet points |
 | `ai_tier_estimate` | string | the tier the rules give from the AI result alone. Equal to `tier` when validated. In shadow it is logged and compared with doctor labels, never acted on |
 
+| `case_id` | string (shadow mode only) | random id of the logged shadow case; send it back with the doctor's label (see Shadow endpoints). Absent in `validated` mode |
+
 ### Tiers (first matching rule wins; `ai_tier_estimate` always uses these rules)
 
 | # | Condition | `tier` | `tier_label` | `next_visit` |
@@ -63,6 +65,15 @@ until then they are on `/api/demo/analyze` only.
 Photo decides *is it there and how big*; the questionnaire only changes follow-up timing.
 
 `consistency.status == "disagree"` when the classifier is confident (`>= refer`) but no growth was outlined, or when a growth >= 2.0 mm was outlined but the classifier is below `review`.
+
+## Shadow endpoints (phone path)
+Shadow mode logs the AI estimate silently (no image, no personal data, only `case_id`, tier, score) so it can be compared with the doctor's label.
+
+`POST /api/demo/feedback` JSON `{"case_id": "...", "doctor_label": "pterygium" | "not_pterygium" | "unsure", "note": "optional, max 200 chars"}`
+-> `{"ok": true}`. 404 for an unknown `case_id`, 422 for a bad label. The latest label per case wins.
+
+`GET /api/demo/shadow-stats` -> `{mode, n_cases_logged, n_with_doctor_label, n_unsure, agreement: {n_scored, tp, fn, fp, tn, sensitivity|specificity|ppv|overall_agreement: {value, low, high}}, ai_suspected_means: [tiers], promotion_rule, promoted: false}`
+(`value/low/high` are a point estimate and 95% Wilson interval, `null` until there are cases). Use it for a live "agreement so far" counter. "AI suspected" means the AI-alone tier was `refer`, `doctor_review`, `monitor` or `monitor_3m`; cases whose AI-alone tier was `retake` are not scored.
 
 ## Frontend rules
 1. Show `deployment_notice` whenever it is not null (shadow badge).

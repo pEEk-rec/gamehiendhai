@@ -16,12 +16,13 @@ from pathlib import Path
 import cv2
 import numpy as np
 import onnxruntime as ort
-from scipy.special import softmax
+from scipy.special import logsumexp, softmax
 from sklearn.metrics import roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "ml/v3"))
 from eye_crop import EyeCropper  # noqa: E402
+from preds import save_preds  # noqa: E402
 
 EXT, G2 = ROOT / "ml/data/external", ROOT / "ml/data/v3_g2"
 MEAN, STD = np.array([0.485, 0.456, 0.406], np.float32), np.array([0.229, 0.224, 0.225], np.float32)
@@ -48,15 +49,28 @@ def main() -> None:
     s4 = [r for r in ext if r["source"] == "S4"]; s2 = [r for r in ext if r["source"] == "S2"]
     s3h = [r for r in csv.DictReader(open(G2 / "index.csv")) if r["source"] == "S3" and r["fold"] == "-1"]
     sl0 = [r for r in csv.DictReader(open(G2 / "index.csv")) if r["source"] == "slid" and r["fold"] == "0"]
-    P = lambda s, bgr: float(softmax(s.run(None, {"image": prep(bgr)})[0][0])[2])  # noqa: E731
+    cal = json.loads((ROOT / "backend/app/ml_models/calibration.json").read_text())
+    def score(s, bgr):
+        z = s.run(None, {"image": prep(bgr)})[0][0]
+        return float(softmax(z)[2]), float(softmax(z / cal["temperature"])[2]), float(-logsumexp(z))
+    P = lambda s, bgr: score(s, bgr)[0]  # noqa: E731
     out: dict = {}
     for name, s in models.items():
-        res = {}
+        res, rows = {}, []
+        def add(r, src, variant, bgr, crop_method=""):
+            raw, pc, en = score(s, bgr)
+            rows.append({"id": f"{src}:{Path(r['file']).name if 'file' in r else r['id']}", "source": src, "label": r["label"], "fold": r.get("fold", ""),
+                         "variant": variant, "model": name, "raw_score": raw, "p_cal": pc if name == "A" else "", "energy": en, "eye_crop": crop_method})
+            return raw
         y4 = np.array([r["label"] == "pterygium" for r in s4]).astype(int)
         imgs4 = [cv2.imread(str(EXT / r["file"])) for r in s4]
-        p_orig = np.array([P(s, im) for im in imgs4])
+        p_orig = np.array([add(r, "S4", "original", im, "none") for r, im in zip(s4, imgs4)])
         crops = [crop.crop(im) for im in imgs4]
-        p_crop = np.array([max(P(s, c["image"]) for c in cs) for cs in crops])
+        p_crop = []
+        for r, cs in zip(s4, crops):
+            best = max(cs, key=lambda c: score(s, c["image"])[0])
+            p_crop.append(add(r, "S4", "eye_crop", best["image"], best["method"]))
+        p_crop = np.array(p_crop)
         is_c = np.array([cs[0]["method"] == "mediapipe" for cs in crops])
         res["S4_judge_original"] = {"auc": round(float(roc_auc_score(y4, p_orig)), 4), "ci95": ci(y4, p_orig)}
         res["S4_with_eye_crop"] = {"auc": round(float(roc_auc_score(y4, p_crop)), 4), "ci95": ci(y4, p_crop), "cropped_images": int(is_c.sum())}
@@ -64,17 +78,18 @@ def main() -> None:
                                     "auc_original": round(float(roc_auc_score(y4[is_c], p_orig[is_c])), 4),
                                     "auc_crop": round(float(roc_auc_score(y4[is_c], p_crop[is_c])), 4)}
         y3 = np.array([r["label"] == "pterygium" for r in s3h]).astype(int)
-        p3 = np.array([P(s, cv2.imread(str(G2 / "images" / f"{r['id']}.jpg"))) for r in s3h])
+        p3 = np.array([add(r, "S3", "heldout_cluster", cv2.imread(str(G2 / "images" / f"{r['id']}.jpg")), "build_g2") for r in s3h])
         res["S3_heldout_clusters"] = {"n": len(s3h), "n_pos": int(y3.sum()), "auc": round(float(roc_auc_score(y3, p3)), 4), "ci95": ci(y3, p3)}
         ping = np.array([r["label"] == "pinguecula" for r in s3h]); m = (y3 == 1) | ping
         res["S3_heldout_clusters"]["auc_vs_pinguecula"] = round(float(roc_auc_score(y3[m], p3[m])), 4)
         y0 = np.array([r["label"] == "pterygium" for r in sl0]).astype(int)
-        p0 = np.array([P(s, cv2.imread(str(G2 / "images" / f"{r['id']}.jpg"))) for r in sl0])
+        p0 = np.array([add(r, "SLID", "test_fold0_cropped_build", cv2.imread(str(G2 / "images" / f"{r['id']}.jpg")), "build_g2") for r in sl0])
         res["SLID_test_fold0"] = {"auc": round(float(roc_auc_score(y0, p0)), 4), "ci95": ci(y0, p0)}
-        p2 = np.array([P(s, cv2.imread(str(EXT / r["file"]))) for r in s2])
+        p2 = np.array([add(r, "S2", "slit_lamp_pos_only", cv2.imread(str(EXT / r["file"])), "none") for r in s2])
         res["S2_slit_lamp_pterygium"] = {"n": len(s2), "mean_p": round(float(p2.mean()), 4), "frac_p_ge_0.5": round(float((p2 >= 0.5).mean()), 4),
                                          "frac_p_ge_0.26": round(float((p2 >= 0.26).mean()), 4)}
         out[name] = res
+        save_preds(f"eval_{name}", rows)
         print(name, json.dumps(res, indent=1), flush=True)
     (ROOT / "docs/results/model_comparison.json").write_text(json.dumps(out, indent=2))
 

@@ -17,6 +17,9 @@ import onnxruntime as ort
 from scipy.optimize import minimize_scalar
 from scipy.special import logsumexp, softmax
 from sklearn.metrics import roc_auc_score
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from preds import save_preds  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA, MODELS = ROOT / "ml/data/v2", ROOT / "backend/app/ml_models"
@@ -41,9 +44,9 @@ def op(y, p, t):
 
 def main() -> None:
     sess = ort.InferenceSession(str(MODELS / "pterygium_classifier.onnx"), providers=["CPUExecutionProvider"])
-    rows = list(csv.DictReader(open(DATA / "index.csv")))
-    zv, yv = logits(sess, [r for r in rows if r["fold"] == "1"])
-    zt, yt = logits(sess, [r for r in rows if r["fold"] == "0"])
+    rows_all = list(csv.DictReader(open(DATA / "index.csv")))
+    zv, yv = logits(sess, [r for r in rows_all if r["fold"] == "1"])
+    zt, yt = logits(sess, [r for r in rows_all if r["fold"] == "0"])
     nll = lambda T: float(-np.mean(np.log(np.clip(softmax(zv / T, 1)[np.arange(len(yv)), yv], 1e-9, 1))))  # noqa: E731
     T = float(minimize_scalar(nll, bounds=(0.3, 5.0), method="bounded").x)
     pv, pt = softmax(zv / T, 1)[:, 2], softmax(zt / T, 1)[:, 2]
@@ -70,6 +73,13 @@ def main() -> None:
         "compare_G1_fold1_model_not_used": {"temperature": g1["temperature"], "thresholds": g1["thresholds"], "energy_threshold_p95": g1["energy_threshold"]},
     }
     (MODELS / "calibration.json").write_text(json.dumps(out, indent=2))
+    # per-image predictions (fold 1 = calibration/early-stopping fold, fold 0 = sealed test, report-only) for the figures
+    rows = []
+    for fold, Z, Y, ids in (("1", zv, yv, [r["id"] for r in rows_all if r["fold"] == "1"]), ("0", zt, yt, [r["id"] for r in rows_all if r["fold"] == "0"])):
+        for i, z, y in zip(ids, Z, Y):
+            rows.append({"id": f"SLID:{i}", "source": "SLID", "label": CLASSES[y], "fold": fold, "variant": "calibration_fold" if fold == "1" else "test_fold0",
+                         "model": "A", "raw_score": float(softmax(z)[2]), "p_cal": float(softmax(z / T)[2]), "energy": float(-logsumexp(z))})
+    save_preds("calibration_slid_A", rows)
     print(json.dumps(out, indent=2))
 
 

@@ -24,10 +24,11 @@ from typing import Any
 import numpy as np
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel, Field
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
-from app.services import eye_localize, v3_decision
+from app.services import eye_localize, shadow_log, v3_decision
 from app.services import eye_screening_service as svc
 
 router = APIRouter(tags=["demo"])
@@ -143,6 +144,12 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
     result.update(v3_decision.decide(mode=mode, trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth,
                                      blurred=opts.get("blurred_vision"), exposure_band=opts.get("exposure_band")))
     result["eye_crop"] = {"method": crop["method"], "iris_radius_px": crop["iris_radius_px"]}
+    if mode == "shadow":  # shadow mode: log the AI estimate silently (no image, no personal data) so it can be compared with the doctor's label
+        try:
+            result["case_id"] = shadow_log.log_prediction(ai_tier_estimate=result["ai_tier_estimate"], p_calibrated=result["p_calibrated"],
+                                                          trust_passed=trust["passed"], eye_crop=crop["method"], mm=result["mm"])
+        except Exception:  # logging must never break an analysis
+            result["case_id"] = None
     result["elapsed_ms"] = round((time.perf_counter() - t0) * 1000)
     result["timings_ms"] = {
         "quality_check": round((t_m - t_q) * 1000),
@@ -266,3 +273,24 @@ async def demo_testset_evaluate():
 async def demo_health():
     models = svc.image_models()
     return {"models_loaded": bool(models), "has_segmenter": bool(models and "segmenter" in models)}
+
+
+class FeedbackIn(BaseModel):
+    case_id: str = Field(min_length=6, max_length=32)
+    doctor_label: str = Field(pattern="^(pterygium|not_pterygium|unsure)$")
+    note: str | None = Field(default=None, max_length=200)
+
+
+@router.post("/demo/feedback")
+async def demo_feedback(body: FeedbackIn):
+    """Doctor's label for a shadow-mode case (docs/contracts.md). The latest label per case wins."""
+    if not await run_in_threadpool(shadow_log.has_case, body.case_id):
+        raise HTTPException(status_code=404, detail="Unknown case_id (only shadow-mode analyses are logged)")
+    await run_in_threadpool(shadow_log.log_feedback, body.case_id, body.doctor_label, body.note)
+    return {"ok": True}
+
+
+@router.get("/demo/shadow-stats")
+async def demo_shadow_stats():
+    """Live agreement between the phone AI estimate and doctor labels (shadow mode). Drives the 'agreement so far' counter."""
+    return await run_in_threadpool(shadow_log.stats)
