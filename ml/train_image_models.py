@@ -26,6 +26,7 @@ import io
 import json
 import random
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -51,6 +52,7 @@ SEG_W, SEG_H = 384, 288
 OUT_DIR = ROOT / "backend/app/ml_models"
 VAL_FOLD = "0"
 BACKBONE = "mobilenet"
+WORKERS = 4
 
 
 def pick_device() -> torch.device:
@@ -120,8 +122,8 @@ def train_classifier(data: Path, rows: list[dict], device: torch.device, epochs:
     counts = {c: sum(r["label"] == c for r in train_rows) for c in CLASSES}
     weights = [1.0 / counts[r["label"]] for r in train_rows]
     sampler = WeightedRandomSampler(weights, num_samples=len(train_rows), replacement=True)
-    tl = DataLoader(ClsDataset(data, train_rows, True), batch_size=32, sampler=sampler, num_workers=4, persistent_workers=True)
-    vl = DataLoader(ClsDataset(data, val_rows, False), batch_size=64, num_workers=4)
+    tl = DataLoader(ClsDataset(data, train_rows, True), batch_size=32, sampler=sampler, num_workers=WORKERS, persistent_workers=WORKERS > 0)
+    vl = DataLoader(ClsDataset(data, val_rows, False), batch_size=64, num_workers=WORKERS)
 
     model = build_classifier().to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
@@ -268,8 +270,8 @@ def train_segmenter(data: Path, rows: list[dict], device: torch.device, epochs: 
     # Oversample pterygium images so the small lesion class is seen often.
     weights = [6.0 if r["label"] == "pterygium" else 1.0 for r in train_rows]
     sampler = WeightedRandomSampler(weights, num_samples=len(train_rows), replacement=True)
-    tl = DataLoader(SegDataset(data, train_rows, True), batch_size=16, sampler=sampler, num_workers=4, persistent_workers=True)
-    vl = DataLoader(SegDataset(data, val_rows, False), batch_size=16, num_workers=4)
+    tl = DataLoader(SegDataset(data, train_rows, True), batch_size=16, sampler=sampler, num_workers=WORKERS, persistent_workers=WORKERS > 0)
+    vl = DataLoader(SegDataset(data, val_rows, False), batch_size=16, num_workers=WORKERS)
 
     model = build_segmenter().to(device)
     class_w = torch.tensor([1.0, 1.0, 3.0, 1.5], device=device)
@@ -277,6 +279,7 @@ def train_segmenter(data: Path, rows: list[dict], device: torch.device, epochs: 
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=1e-3, total_steps=epochs * len(tl))
     best, best_state = -1.0, None
     for ep in range(epochs):
+        t0 = time.time()
         model.train()
         for x, y in tl:
             x, y = x.to(device), y.to(device)
@@ -287,7 +290,7 @@ def train_segmenter(data: Path, rows: list[dict], device: torch.device, epochs: 
             sched.step()
         ious = seg_iou(model, vl, device)
         score = float(np.mean(ious[1:]))
-        print(f"[seg] epoch {ep + 1}/{epochs} IoU cornea={ious[1]:.3f} pterygium={ious[2]:.3f} pupil={ious[3]:.3f}", flush=True)
+        print(f"[seg] epoch {ep + 1}/{epochs} ({time.time() - t0:.0f}s) IoU cornea={ious[1]:.3f} pterygium={ious[2]:.3f} pupil={ious[3]:.3f}", flush=True)
         if score >= best:
             best, best_state = score, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     model.load_state_dict(best_state)
@@ -364,9 +367,10 @@ def main() -> None:
     parser.add_argument("--val-fold", default="0", help="fold held out for evaluation (0-4)")
     parser.add_argument("--backbone", choices=["mobilenet", "resnet18"], default="mobilenet")
     parser.add_argument("--note", default="", help="free-text note stored with the metrics")
+    parser.add_argument("--workers", type=int, default=4, help="DataLoader workers (0 is often fastest on macOS)")
     args = parser.parse_args()
-    global VAL_FOLD, BACKBONE
-    VAL_FOLD, BACKBONE = args.val_fold, args.backbone
+    global VAL_FOLD, BACKBONE, WORKERS
+    VAL_FOLD, BACKBONE, WORKERS = args.val_fold, args.backbone, args.workers
 
     random.seed(42)
     np.random.seed(42)

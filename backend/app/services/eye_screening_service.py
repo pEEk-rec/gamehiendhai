@@ -463,10 +463,12 @@ def analyze_image(img: Image.Image) -> dict[str, Any]:
         logits = sess.run(None, {"image": x})[0][0]
         probs = _softmax(logits)
         classes = meta["classifier"]["classes"]
+        pi = classes.index("pterygium")
         out["probabilities"] = {c: round(float(p), 4) for c, p in zip(classes, probs)}
-        out["pterygium_probability"] = float(probs[classes.index("pterygium")])
-        out["threshold"] = float(meta["classifier"]["metrics"].get("chosen_threshold", 0.5))
-        out["heatmap"] = _occlusion_map(sess, x, classes.index("pterygium"), float(probs[classes.index("pterygium")]))
+        out["raw_pterygium_score"] = float(probs[pi])
+        out["pterygium_probability"] = calibrate(float(probs[pi]), meta["classifier"].get("calibration"))
+        out["threshold"] = float(meta["classifier"].get("metrics", {}).get("chosen_threshold", 0.5))
+        out["heatmap"] = _occlusion_map(sess, x, pi, float(probs[pi]))
 
     if "segmenter" in models:
         sw, sh = meta["segmenter"]["input"]
@@ -475,6 +477,14 @@ def analyze_image(img: Image.Image) -> dict[str, Any]:
         out["labels"] = labels
         out["grading"] = grade_from_label_map(labels)
     return out
+
+
+def calibrate(raw: float, cal: dict[str, Any] | None) -> float:
+    """Platt-scaled probability (see ml/calibrate_threshold.py); raw score if not calibrated."""
+    if not cal:
+        return raw
+    r = min(max(raw, 1e-6), 1 - 1e-6)
+    return float(1 / (1 + math.exp(-(cal["a"] * math.log(r / (1 - r)) + cal["b"]))))
 
 
 def _occlusion_map(sess, x: np.ndarray, cls: int, base: float, grid: int = 7) -> np.ndarray:
@@ -719,9 +729,13 @@ def build_pipeline(s: dict[str, Any]) -> list[dict[str, Any]]:
     if not ir.get("available"):
         steps.append({"key": "image", "label": "Image AI", "status": "skip", "detail": "Image models not installed - ASHA visual grade used"})
     else:
-        steps.append({"key": "eye", "label": "Find the eye (cornea and pupil)",
-                      "status": "ok" if g.get("cornea_found") else "fail",
-                      "detail": "Cornea and pupil located" if g.get("cornea_found") else "Could not find the cornea"})
+        if ir.get("grading") is not None:
+            steps.append({"key": "eye", "label": "Find the eye (cornea and pupil)",
+                          "status": "ok" if g.get("cornea_found") else "fail",
+                          "detail": "Cornea and pupil located" if g.get("cornea_found") else "Could not find the cornea"})
+        else:
+            steps.append({"key": "eye", "label": "Find the eye (cornea and pupil)", "status": "skip",
+                          "detail": "Measurement model not installed"})
         p = ir.get("pterygium_probability")
         if p is not None:
             steps.append({"key": "detect", "label": "Pterygium detection",
@@ -732,7 +746,8 @@ def build_pipeline(s: dict[str, Any]) -> list[dict[str, Any]]:
             steps.append({"key": "measure", "label": "Measure the growth",
                           "status": "ok" if g.get("pterygium_found") else "warn",
                           "detail": f"Grade {s.get('grade')}, ~{s.get('encroachment_mm')} mm onto the cornea" if g.get("pterygium_found")
-                          else f"Outline not found; grade {s.get('grade')} from ASHA check"})
+                          else (f"Outline not measured; grade {s.get('grade')} from ASHA's visual check" if ir.get("asha_grade")
+                                else "Outline not measured; ask ASHA to pick the matching grade picture")})
     if risk.get("available"):
         steps.append({"key": "risk", "label": "Risk questionnaire", "status": "ok",
                       "detail": f"{risk['band'].capitalize()} risk ({risk['relative_risk']}x average)"})

@@ -18,7 +18,8 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 from PIL import Image
-from sklearn.metrics import roc_auc_score
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import brier_score_loss, roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "backend/app/ml_models"
@@ -49,8 +50,14 @@ def main() -> None:
         e = np.exp(logits - logits.max())
         probs.append(float(e[pi] / e.sum()))
         labels.append(r["label"])
-    p = np.array(probs)
+    raw = np.clip(np.array(probs), 1e-6, 1 - 1e-6)
     is_pt = np.array([l == "pterygium" for l in labels])
+    # Platt scaling on the held-out fold: calibrated = sigmoid(a * logit(raw) + b).
+    # Ranking (AUC) is unchanged; the displayed percentage becomes a real probability.
+    z = np.log(raw / (1 - raw)).reshape(-1, 1)
+    platt = LogisticRegression(C=1e6, max_iter=1000).fit(z, is_pt.astype(int))
+    a, b = float(platt.coef_[0][0]), float(platt.intercept_[0])
+    p = 1 / (1 + np.exp(-(a * z[:, 0] + b)))
     is_ping = np.array([l == "pinguecula" for l in labels])
 
     curve = {}
@@ -72,6 +79,9 @@ def main() -> None:
     m["val_pterygium"] = int(is_pt.sum())
     m["val_pinguecula"] = int(is_ping.sum())
     m["auc_pterygium_vs_rest"] = round(float(roc_auc_score(is_pt, p)), 4)
+    m["brier_raw"] = round(float(brier_score_loss(is_pt, raw)), 4)
+    m["brier_calibrated"] = round(float(brier_score_loss(is_pt, p)), 4)
+    cls["calibration"] = {"method": "platt", "a": a, "b": b, "fitted_on": f"fold {val_fold}"}
     m["operating_points"] = curve
     m["chosen_threshold"] = chosen
     m["target_sensitivity"] = args.target_sensitivity
