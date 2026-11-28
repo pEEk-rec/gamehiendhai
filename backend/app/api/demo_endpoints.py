@@ -22,11 +22,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
+from app.services import eye_localize, v3_decision
 from app.services import eye_screening_service as svc
 
 router = APIRouter(tags=["demo"])
@@ -56,7 +57,9 @@ def _verdict(p: float, thr: float) -> dict[str, Any]:
             "note": "Below the screening flag threshold."}
 
 
-def analyze_bytes(data: bytes) -> dict[str, Any]:
+def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, Any]:
+    opts = opts or {}
+    mode = opts.get("mode") or "validated"
     t0 = time.perf_counter()
     if not data:
         return {"ok": False, "error": "No image received."}
@@ -68,24 +71,39 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
         return {"ok": False, "error": "Could not read the photo. Use JPG or PNG."}
 
     t_q = time.perf_counter()
-    quality = svc.image_quality(img)
+    # Quality is judged on the photo as taken. Slit-lamp photos are naturally soft (measured: sharpness never below 4.4 on 120 held-out
+    # photos, 12 would reject 15%), so validated mode fails only on real blur; phone photos keep the stricter default.
+    quality = svc.image_quality(img, blur_fail_below=4.0 if mode == "validated" else 12.0)
+    # Eye cropping is applied to phone (shadow) photos only: slit-lamp photos are already close-ups and cropping them lowered accuracy
+    crop = eye_localize.crop_eye(img) if mode == "shadow" else {"image": img, "method": "passthrough", "iris_radius_px": None}
+    shown = crop["image"]
     t_m = time.perf_counter()
-    analysis = svc.analyze_image(img)
+    analysis = svc.analyze_image(shown)
     t_o = time.perf_counter()
     if not analysis.get("available"):
         return {"ok": False, "error": "Image models are not installed on the server."}
     grading = analysis.get("grading") or {}
     if analysis.get("labels") is not None and not grading.get("cornea_found"):
-        quality["issues"].append({"check": "eye_found", "level": "fail",
-                                  "message": "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."})
+        if mode == "shadow" and crop["method"] == "mediapipe":  # an eye WAS found by the localiser; only the size measurement is missing
+            quality["issues"].append({"check": "eye_found", "level": "warn",
+                                      "message": "Could not outline the cornea in this phone photo, so the growth size is not measured."})
+        else:
+            quality["issues"].append({"check": "eye_found", "level": "fail",
+                                      "message": "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."})
     fail = any(i["level"] == "fail" for i in quality["issues"] if i["check"] in {"resolution", "exposure", "blur", "eye_found"})
+    # v3 trust gate: quality failures + "unlike the photos the model was built on" (energy score). Provisional threshold.
+    trust = v3_decision.trust_gate(quality=quality, energy=analysis.get("energy"),
+                                   geometry_reason=v3_decision.eye_geometry(analysis["labels"]) if analysis.get("labels") is not None else None)
+    if not trust["passed"] and not fail:
+        quality["issues"].append({"check": "unfamiliar_photo", "level": "fail", "message": trust["reasons"][-1]})
+    fail = fail or not trust["passed"]
     quality["status"] = "fail" if fail else "warn" if quality["issues"] else "ok"
 
     p = float(analysis["pterygium_probability"])
     thr = float(analysis.get("threshold", 0.5))
     verdict = _verdict(p, thr)
     flagged = p >= thr
-    seg, heat = svc._overlay_images(img, analysis)
+    seg, heat = svc._overlay_images(shown, analysis)
     t_e = time.perf_counter()
     probs = analysis.get("probabilities") or {}
     meta = (svc.image_models() or {}).get("meta", {})
@@ -101,7 +119,7 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
         "flag_threshold": thr,
         "probabilities": probs,
         "grading": None,
-        "images": {"photo": _data_uri(ImageOps.contain(img, (900, 900))), "segmentation": _data_uri(seg), "heatmap": _data_uri(heat)},
+        "images": {"photo": _data_uri(ImageOps.contain(shown, (900, 900))), "segmentation": _data_uri(seg), "heatmap": _data_uri(heat)},
         "model": {
             "test_auc": cm.get("auc_pterygium_vs_rest"),
             "segmenter_iou": sm.get("iou"),
@@ -117,6 +135,14 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
             "refer": bool(g.get("encroachment_mm") is not None and g["encroachment_mm"] >= svc.REFERABLE_MM),
             "referable_mm": svc.REFERABLE_MM,
         }
+    classes = (meta.get("classifier") or {}).get("classes") or ["other", "pinguecula", "pterygium"]
+    p_cal = v3_decision.p_calibrated(analysis["raw_logits"], classes) if analysis.get("raw_logits") else None
+    mm_now = grading.get("encroachment_mm") if grading.get("pterygium_found") else None
+    prev = opts.get("previous_mm")
+    growth = round(mm_now - prev, 2) if (prev is not None and mm_now is not None) else None
+    result.update(v3_decision.decide(mode=mode, trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth,
+                                     blurred=opts.get("blurred_vision"), exposure_band=opts.get("exposure_band")))
+    result["eye_crop"] = {"method": crop["method"], "iris_radius_px": crop["iris_radius_px"]}
     result["elapsed_ms"] = round((time.perf_counter() - t0) * 1000)
     result["timings_ms"] = {
         "quality_check": round((t_m - t_q) * 1000),
@@ -127,10 +153,25 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
     return result
 
 
+def _opt_bool(v: str | None) -> bool | None:
+    return None if v is None or v == "" else v.strip().lower() in {"1", "true", "yes", "y"}
+
+
 @router.post("/demo/analyze")
-async def demo_analyze(image: UploadFile = File(...)):
+async def demo_analyze(
+    image: UploadFile = File(...),
+    mode: str = Form("validated"),  # validated = slit-lamp / vision-centre flow, shadow = ASHA phone flow (docs/contracts.md)
+    exposure_band: str | None = Form(None),
+    previous_mm: float | None = Form(None),
+    blurred_vision: str | None = Form(None),
+):
+    if mode not in {"validated", "shadow"}:
+        raise HTTPException(status_code=422, detail="mode must be 'validated' or 'shadow'")
+    if exposure_band not in {None, "", "low", "high"}:
+        raise HTTPException(status_code=422, detail="exposure_band must be 'low' or 'high'")
     data = await image.read()
-    res = await run_in_threadpool(analyze_bytes, data)
+    opts = {"mode": mode, "exposure_band": exposure_band or None, "previous_mm": previous_mm, "blurred_vision": _opt_bool(blurred_vision)}
+    res = await run_in_threadpool(analyze_bytes, data, opts)
     return JSONResponse(status_code=200 if res.get("ok") else 422, content=res)
 
 

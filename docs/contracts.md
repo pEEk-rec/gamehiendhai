@@ -59,7 +59,10 @@ until then they are on `/api/demo/analyze` only.
 | 6 | not suspected, `exposure_band == "high"` | `rescreen_12m` | Re-screen in 12 months | 12 months |
 | 7 | not suspected | `routine` | Routine | routine |
 
-"Suspected" = `p_calibrated >= thresholds.review`. Photo decides *is it there and how big*; the questionnaire only changes follow-up timing.
+"Suspected" = `p_calibrated >= thresholds.refer`, **or** `p_calibrated >= thresholds.review` **and** the segmenter outlined a growth on the cornea (a weak classifier signal alone is not enough: the review threshold flags about a third of healthy eyes).
+Photo decides *is it there and how big*; the questionnaire only changes follow-up timing.
+
+`consistency.status == "disagree"` when the classifier is confident (`>= refer`) but no growth was outlined, or when a growth >= 2.0 mm was outlined but the classifier is below `review`.
 
 ## Frontend rules
 1. Show `deployment_notice` whenever it is not null (shadow badge).
@@ -67,6 +70,20 @@ until then they are on `/api/demo/analyze` only.
 3. `trust.passed == false` -> show the retake screen with `trust.reasons`; do not show a verdict.
 4. In shadow mode never present the AI result as a diagnosis; `tier` is already `doctor_review` or `retake`.
 5. Do not hard-code thresholds or tier names beyond the enum above; read `thresholds` and `tier_label` from the response.
+
+## Behaviour notes (as implemented)
+- `retake` is now also `true` when the trust gate fails for any reason (including "unlike the training photos" and "not a single round eye"), not only for quality failures. `verdict` is `null` then, as before.
+- Eye cropping runs **only in `shadow` mode** (phone). In `validated` mode `eye_crop.method` is always `passthrough`: cropping slit-lamp photos lowered accuracy.
+- When a crop was made, `images.photo`, `images.segmentation` and `images.heatmap` show the cropped eye, so the overlays line up.
+- Blur: `validated` fails only on real blur (sharpness < 4; slit-lamp photos never measured below 4.4). `shadow` keeps the stricter phone threshold (< 12).
+- Shadow mode, eye found by the localiser but cornea not outlined by the segmenter: a warning (`eye_found`, level `warn`), size not measured, `tier` stays `doctor_review`.
+
+## Known issues (as of this push)
+- Calibration, `thresholds` and the trust-gate threshold are **provisional** (one slit-lamp validation fold; the sealed test fold was report-only).
+- The non-eye check is a geometry rule (cornea outline must be one round blob), tested on **two** non-eye photos plus the held-out eyes. It will be replaced by a trained eye detector.
+- A subtle early pterygium can be missed (1 of 32 on the held-out set scored 0.009 and got `routine`).
+- Small lesions (< 2.0 mm) get `monitor`, by design.
+- Phone photos: see the limits below.
 
 ## Provisional / known limits (do not hide these in the UI copy)
 - Calibration and the trust-gate threshold come from one validation fold of slit-lamp photos.

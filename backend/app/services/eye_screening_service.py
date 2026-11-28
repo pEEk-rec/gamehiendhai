@@ -407,7 +407,7 @@ def _laplacian_var(gray: np.ndarray) -> float:
     return float(lap.var())
 
 
-def image_quality(img: Image.Image) -> dict[str, Any]:
+def image_quality(img: Image.Image, blur_fail_below: float = 12.0) -> dict[str, Any]:
     w, h = img.size
     small = ImageOps.contain(img, (640, 640))
     gray = np.asarray(small.convert("L"))
@@ -423,7 +423,7 @@ def image_quality(img: Image.Image) -> dict[str, Any]:
         issues.append({"check": "exposure", "level": "fail", "message": "Photo is over-exposed. Avoid direct flash or sunlight on the eye."})
     if contrast < 18:
         issues.append({"check": "contrast", "level": "warn", "message": "Low contrast. Make sure the eye fills most of the frame."})
-    if sharpness < 12:
+    if sharpness < blur_fail_below:
         issues.append({"check": "blur", "level": "fail", "message": "Photo is blurred. Hold the phone steady and tap to focus on the eye."})
     elif sharpness < 30:
         issues.append({"check": "blur", "level": "warn", "message": "Photo is slightly blurred; results may be less reliable."})
@@ -485,6 +485,8 @@ def analyze_image(img: Image.Image) -> dict[str, Any]:
         pi = classes.index("pterygium")
         out["probabilities"] = {c: round(float(p), 4) for c, p in zip(classes, probs)}
         out["raw_pterygium_score"] = float(probs[pi])
+        out["raw_logits"] = [float(v) for v in logits]
+        out["energy"] = float(-np.logaddexp.reduce(logits))  # lower = more like the training photos
         out["pterygium_probability"] = calibrate(float(probs[pi]), meta["classifier"].get("calibration"))
         out["threshold"] = float(meta["classifier"].get("metrics", {}).get("chosen_threshold", 0.5))
         out["heatmap"] = _occlusion_map(sess, x, pi, float(probs[pi]))

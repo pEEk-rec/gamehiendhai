@@ -25,6 +25,11 @@ CORNEA, PTERYGIUM, PUPIL = 1, 2, 3
 CORNEA_DIAMETER_MM = 11.7
 REFERABLE_MM = 2.5
 MIN_PTERYGIUM_PIXELS = 60
+BORDERLINE_MM = 0.5  # +/- band around REFERABLE_MM where the measurement cannot separate 'refer' from 'monitor'
+
+
+def is_borderline(mm: float | None) -> bool:
+    return mm is not None and abs(mm - REFERABLE_MM) <= BORDERLINE_MM
 
 
 def grade_from_label_map(labels: np.ndarray) -> dict[str, Any]:
