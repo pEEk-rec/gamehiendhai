@@ -7,6 +7,7 @@ import { ArrowLeft, Camera, ChevronRight, Pencil, Phone } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
 import { AshaApiError, getPatient, updatePatient, type PatientDetail, type PatientScreening } from "@/services/asha-api";
 import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, formatWhen } from "@/components/asha/ui";
+import { PhotoTimeline } from "@/components/asha/photo-timeline";
 import { PatientFields, toPatientInput, validatePatient, type PatientFormValue } from "@/components/asha/patient-form";
 
 export default function PatientProfile() {
@@ -92,6 +93,10 @@ export default function PatientProfile() {
           </div>
         </Card>
       )}
+
+      <Card title="Eye progress over time">
+        <PhotoTimeline screenings={p.screenings} />
+      </Card>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {(["right", "left"] as const).map((eye) => (
