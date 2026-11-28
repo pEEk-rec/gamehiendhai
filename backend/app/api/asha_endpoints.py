@@ -1,0 +1,205 @@
+from __future__ import annotations
+
+"""
+ASHA worker portal (pterygium screening) routes.
+
+    /api/asha/...          ASHA worker session required (Authorization: Bearer <token>)
+    /api/eye-referrals/... doctor-side inbox (same doctor_id convention as the rest of the doctor app)
+"""
+
+import json
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
+
+from app.services import eye_screening_service as svc
+from app.services.eye_screening_service import AshaError
+
+router = APIRouter(tags=["asha"])
+
+
+def _err(exc: AshaError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.as_detail()})
+
+
+def _token(authorization: str | None) -> str:
+    if authorization and authorization.lower().startswith("bearer "):
+        return authorization[7:].strip()
+    return ""
+
+
+async def require_asha(authorization: str | None = Header(default=None)) -> dict[str, Any]:
+    worker = await run_in_threadpool(svc.get_worker_by_token, _token(authorization))
+    if not worker:
+        raise HTTPException(status_code=401, detail={"code": "unauthorized", "message": "ASHA sign-in required"})
+    return worker
+
+
+class AshaRegister(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=8, max_length=200)
+    phone: str | None = Field(default=None, max_length=20)
+    village: str | None = Field(default=None, max_length=120)
+    district: str | None = Field(default=None, max_length=120)
+    state: str | None = Field(default=None, max_length=120)
+    latitude: float | None = None
+    longitude: float | None = None
+
+
+class AshaLogin(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+    password: str = Field(min_length=1, max_length=200)
+
+
+class ReferRequest(BaseModel):
+    doctor_id: str | None = None
+
+
+class ReferralUpdate(BaseModel):
+    doctor_id: str
+    status: str | None = Field(default=None, pattern="^(sent|acknowledged|appointment_booked|seen|closed)$")
+    doctor_note: str | None = Field(default=None, max_length=2000)
+
+
+# --- auth -------------------------------------------------------------------
+
+
+@router.post("/asha/auth/register", status_code=201)
+async def asha_register(body: AshaRegister):
+    try:
+        return await run_in_threadpool(lambda: svc.register_worker(**body.model_dump()))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.post("/asha/auth/login")
+async def asha_login(body: AshaLogin):
+    try:
+        return await run_in_threadpool(svc.login_worker, body.email, body.password)
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.post("/asha/auth/logout", status_code=204)
+async def asha_logout(authorization: str | None = Header(default=None)):
+    token = _token(authorization)
+    if token:
+        await run_in_threadpool(svc.revoke_session, token)
+
+
+@router.get("/asha/me")
+async def asha_me(worker=Depends(require_asha)):
+    return svc._jsonable(svc._worker_public(worker))
+
+
+# --- screening ----------------------------------------------------------------
+
+
+@router.get("/asha/models")
+async def asha_models(worker=Depends(require_asha)):
+    return await run_in_threadpool(svc.models_status)
+
+
+@router.post("/asha/screenings", status_code=201)
+async def create_screening(
+    image: UploadFile = File(...),
+    payload: str = Form(...),
+    worker=Depends(require_asha),
+):
+    try:
+        form = json.loads(payload)
+        if not isinstance(form, dict):
+            raise ValueError
+    except ValueError:
+        return _err(AshaError(422, "validation_error", "payload must be a JSON object"))
+    data = await image.read()
+    try:
+        return await run_in_threadpool(svc.run_screening, worker, form, data)
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.get("/asha/screenings")
+async def list_screenings(
+    severity: str | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=100),
+    worker=Depends(require_asha),
+):
+    return await run_in_threadpool(lambda: svc.list_screenings(str(worker["id"]), severity, q))
+
+
+@router.get("/asha/screenings/{screening_id}")
+async def get_screening(screening_id: str, worker=Depends(require_asha)):
+    try:
+        return await run_in_threadpool(lambda: svc.get_screening(screening_id, worker_id=str(worker["id"])))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.get("/asha/screenings/{screening_id}/report", response_class=HTMLResponse)
+async def screening_report(screening_id: str, worker=Depends(require_asha)):
+    try:
+        s = await run_in_threadpool(lambda: svc.get_screening(screening_id, worker_id=str(worker["id"])))
+    except AshaError as exc:
+        return _err(exc)
+    ref = (s.get("referrals") or [None])[-1]
+    doctor = None
+    if ref:
+        doctor = {"name": ref["doctor_name"], "clinic_name": ref["clinic_name"], "address": ref["address"], "distance_km": ref["distance_km"]}
+    return HTMLResponse(svc.render_report_html(s, doctor, ref["urgency"] if ref else None))
+
+
+@router.post("/asha/screenings/{screening_id}/refer")
+async def refer_screening(screening_id: str, body: ReferRequest, worker=Depends(require_asha)):
+    try:
+        return await run_in_threadpool(lambda: svc.send_referral(screening_id, worker, doctor_id=body.doctor_id, trigger="manual"))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.get("/asha/dashboard")
+async def asha_dashboard(worker=Depends(require_asha)):
+    return await run_in_threadpool(svc.dashboard, str(worker["id"]))
+
+
+@router.get("/asha/eye-doctors")
+async def asha_eye_doctors(
+    lat: float | None = None, lon: float | None = None, worker=Depends(require_asha),
+):
+    lat = lat if lat is not None else worker.get("latitude")
+    lon = lon if lon is not None else worker.get("longitude")
+    return await run_in_threadpool(lambda: svc.nearest_eye_doctors(lat, lon, limit=5))
+
+
+# --- doctor inbox -------------------------------------------------------------
+
+
+@router.get("/eye-referrals")
+async def eye_referrals(doctor_id: str):
+    return await run_in_threadpool(svc.doctor_referrals, doctor_id)
+
+
+@router.get("/eye-referrals/{referral_id}/screening")
+async def eye_referral_screening(referral_id: str, doctor_id: str):
+    rows = await run_in_threadpool(svc.doctor_referrals, doctor_id)
+    ref = next((r for r in rows if r["id"] == referral_id), None)
+    if not ref:
+        raise HTTPException(status_code=404, detail="Referral not found")
+    try:
+        s = await run_in_threadpool(lambda: svc.get_screening(ref["screening_id"], doctor_id=doctor_id))
+    except AshaError as exc:
+        return _err(exc)
+    s["referral"] = ref
+    return s
+
+
+@router.put("/eye-referrals/{referral_id}")
+async def eye_referral_update(referral_id: str, body: ReferralUpdate):
+    try:
+        return await run_in_threadpool(lambda: svc.update_referral(referral_id, body.doctor_id, body.status, body.doctor_note))
+    except AshaError as exc:
+        return _err(exc)

@@ -99,6 +99,7 @@ migration_files=(
   029_outbreak_watch.sql
   030_outbreak_places.sql
   031_blood_campaign_messages.sql
+  032_asha_eye_screening.sql
 )
 
 existing_markers="$(run_psql -tAc 'SELECT COUNT(*) FROM schema_migrations;' | tr -d '[:space:]')"

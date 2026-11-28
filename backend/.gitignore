@@ -33,3 +33,6 @@ token.json
 
 # Real phone numbers for local seeding
 *.local.csv
+
+# ASHA screening photos
+uploads/

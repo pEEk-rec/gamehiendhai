@@ -1,0 +1,1006 @@
+from __future__ import annotations
+
+"""
+Pterygium screening for ASHA workers.
+
+One screening = one eye photo + a short questionnaire. The pipeline:
+
+    1. data quality      image resolution / exposure / blur / eye found; questionnaire ranges
+    2. image models      classifier -> P(pterygium); segmenter -> cornea, pupil, lesion
+    3. grade             extent toward the pupil + encroachment in mm (pterygium_grading)
+    4. risk model        logistic regression trained on ICMR-EYE SEE data (exact contributions)
+    5. progression       transparent points score from published progression factors and
+                         measured growth since the person's previous screening
+    6. severity          explicit rules -> none / low / moderate / high (or retake)
+    7. explanation       every factor that moved the result, with direction and source
+    8. referral          high severity -> report sent automatically to the nearest
+                         ophthalmologist; moderate -> ASHA can send with one click
+
+Models live in backend/app/ml_models (trained by ml/train_*.py). If the image models are
+missing, the service still works on the questionnaire and says so in the report.
+"""
+
+import base64
+import hashlib
+import html
+import io
+import json
+import logging
+import math
+import re
+import secrets
+import uuid
+from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import psycopg
+from PIL import Image, ImageDraw, ImageOps
+from psycopg.rows import dict_row
+from psycopg.types.json import Json
+
+from app.core.config import BACKEND_ROOT, settings
+from app.services.ngo_service import hash_password, verify_password
+from app.services.pterygium_grading import REFERABLE_MM, grade_from_label_map
+
+logger = logging.getLogger(__name__)
+
+MODELS_DIR = Path(__file__).resolve().parents[1] / "ml_models"
+UPLOAD_DIR = BACKEND_ROOT / "uploads" / "eye_screenings"
+SESSION_TTL_HOURS = 24 * 7
+MAX_IMAGE_BYTES = 12 * 1024 * 1024
+
+SEVERITY_ORDER = ["retake", "none", "low", "moderate", "high"]
+
+
+class AshaError(Exception):
+    def __init__(self, status_code: int, code: str, message: str, field_errors: dict[str, str] | None = None):
+        super().__init__(message)
+        self.status_code, self.code, self.message = status_code, code, message
+        self.field_errors = field_errors or {}
+
+    def as_detail(self) -> dict[str, Any]:
+        detail: dict[str, Any] = {"code": self.code, "message": self.message}
+        if self.field_errors:
+            detail["field_errors"] = self.field_errors
+        return detail
+
+
+# ---------------------------------------------------------------------------
+# DB helpers
+# ---------------------------------------------------------------------------
+
+
+def _conn():
+    return psycopg.connect(settings.database_url, autocommit=True, row_factory=dict_row)
+
+
+def _jsonable(v: Any) -> Any:
+    if isinstance(v, uuid.UUID):
+        return str(v)
+    if isinstance(v, datetime):
+        return v.isoformat()
+    if isinstance(v, dict):
+        return {k: _jsonable(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_jsonable(x) for x in v]
+    return v
+
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _is_uuid(v: str) -> bool:
+    try:
+        uuid.UUID(str(v))
+        return True
+    except ValueError:
+        return False
+
+
+# ---------------------------------------------------------------------------
+# ASHA accounts + sessions
+# ---------------------------------------------------------------------------
+
+
+def _worker_public(w: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "sub": str(w["id"]),
+        "worker_id": str(w["id"]),
+        "name": w["name"],
+        "email": w["email"],
+        "mobile": w.get("phone"),
+        "role": "asha",
+        "village": w.get("village"),
+        "district": w.get("district"),
+        "state": w.get("state"),
+        "latitude": w.get("latitude"),
+        "longitude": w.get("longitude"),
+    }
+
+
+def _new_session(cur, worker: dict[str, Any]) -> dict[str, Any]:
+    token = secrets.token_urlsafe(32)
+    cur.execute(
+        "INSERT INTO asha_sessions (token_hash, worker_id, expires_at) VALUES (%s, %s, %s)",
+        (_hash_token(token), worker["id"], datetime.now(timezone.utc) + timedelta(hours=SESSION_TTL_HOURS)),
+    )
+    return {"token": token, "user": _worker_public(worker)}
+
+
+def register_worker(
+    *, name: str, email: str, password: str, phone: str | None, village: str | None,
+    district: str | None, state: str | None, latitude: float | None, longitude: float | None,
+) -> dict[str, Any]:
+    email = email.strip().lower()
+    errors = {}
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        errors["email"] = "Enter a valid email address"
+    if len(password) < 8:
+        errors["password"] = "Use at least 8 characters"
+    if not name.strip():
+        errors["name"] = "Name is required"
+    if errors:
+        raise AshaError(422, "validation_error", "Please correct the highlighted fields", errors)
+    if (latitude is None or longitude is None) and village:
+        latitude, longitude = _geocode(", ".join(p for p in [village, district, state] if p))
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT 1 FROM asha_workers WHERE lower(email) = %s", (email,))
+        if cur.fetchone():
+            raise AshaError(409, "email_taken", "An ASHA account with this email already exists",
+                            {"email": "Already registered"})
+        cur.execute(
+            """INSERT INTO asha_workers (name, email, phone, password_hash, village, district, state, latitude, longitude)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *""",
+            (name.strip(), email, phone, hash_password(password), village, district, state, latitude, longitude),
+        )
+        worker = cur.fetchone()
+        return _jsonable(_new_session(cur, worker))
+
+
+def login_worker(email: str, password: str) -> dict[str, Any]:
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT * FROM asha_workers WHERE lower(email) = %s AND is_active", (email.strip().lower(),))
+        worker = cur.fetchone()
+        if not worker or not verify_password(password, worker["password_hash"]):
+            raise AshaError(401, "invalid_credentials", "Invalid email or password")
+        return _jsonable(_new_session(cur, worker))
+
+
+def get_worker_by_token(token: str) -> dict[str, Any] | None:
+    if not token:
+        return None
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT w.* FROM asha_sessions s JOIN asha_workers w ON w.id = s.worker_id
+               WHERE s.token_hash = %s AND s.revoked_at IS NULL AND s.expires_at > now() AND w.is_active""",
+            (_hash_token(token),),
+        )
+        return cur.fetchone()
+
+
+def revoke_session(token: str) -> None:
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE asha_sessions SET revoked_at = now() WHERE token_hash = %s", (_hash_token(token),))
+
+
+# ---------------------------------------------------------------------------
+# Models
+# ---------------------------------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def risk_model() -> dict[str, Any] | None:
+    path = MODELS_DIR / "pterygium_risk_model.json"
+    return json.loads(path.read_text()) if path.exists() else None
+
+
+@lru_cache(maxsize=1)
+def image_models() -> dict[str, Any] | None:
+    meta_path = MODELS_DIR / "pterygium_image_models.json"
+    if not meta_path.exists():
+        return None
+    meta = json.loads(meta_path.read_text())
+    try:
+        import onnxruntime as ort
+    except ImportError:
+        logger.warning("onnxruntime not installed; image analysis disabled")
+        return None
+    out: dict[str, Any] = {"meta": meta}
+    opts = ort.SessionOptions()
+    opts.log_severity_level = 3
+    for key in ("classifier", "segmenter"):
+        info = meta.get(key)
+        if info and (MODELS_DIR / info["file"]).exists():
+            out[key] = ort.InferenceSession(str(MODELS_DIR / info["file"]), opts, providers=["CPUExecutionProvider"])
+    return out if ("classifier" in out or "segmenter" in out) else None
+
+
+def models_status() -> dict[str, Any]:
+    im = image_models()
+    rm = risk_model()
+    meta = im["meta"] if im else {}
+    return {
+        "risk_model": bool(rm),
+        "classifier": bool(im and "classifier" in im),
+        "segmenter": bool(im and "segmenter" in im),
+        "risk_metrics": (rm or {}).get("metrics"),
+        "classifier_metrics": (meta.get("classifier") or {}).get("metrics"),
+        "segmenter_metrics": (meta.get("segmenter") or {}).get("metrics"),
+        "domain_note": meta.get("domain_note"),
+    }
+
+
+def _to_input(img: Image.Image, w: int, h: int, mean: list[float], std: list[float]) -> np.ndarray:
+    arr = np.asarray(img.resize((w, h), Image.BILINEAR), dtype=np.float32) / 255.0
+    arr = (arr - np.array(mean, dtype=np.float32)) / np.array(std, dtype=np.float32)
+    return arr.transpose(2, 0, 1)[None].astype(np.float32)
+
+
+def _softmax(x: np.ndarray) -> np.ndarray:
+    e = np.exp(x - x.max())
+    return e / e.sum()
+
+
+# ---------------------------------------------------------------------------
+# Data quality
+# ---------------------------------------------------------------------------
+
+
+def _laplacian_var(gray: np.ndarray) -> float:
+    g = gray.astype(np.float32)
+    lap = -4 * g[1:-1, 1:-1] + g[:-2, 1:-1] + g[2:, 1:-1] + g[1:-1, :-2] + g[1:-1, 2:]
+    return float(lap.var())
+
+
+def image_quality(img: Image.Image) -> dict[str, Any]:
+    w, h = img.size
+    small = ImageOps.contain(img, (640, 640))
+    gray = np.asarray(small.convert("L"))
+    brightness = float(gray.mean())
+    contrast = float(gray.std())
+    sharpness = _laplacian_var(gray)
+    issues: list[dict[str, str]] = []
+    if min(w, h) < 300:
+        issues.append({"check": "resolution", "level": "fail", "message": f"Photo is too small ({w}x{h}). Move closer or use the rear camera."})
+    if brightness < 45:
+        issues.append({"check": "exposure", "level": "fail", "message": "Photo is too dark. Take it in daylight or switch on the torch."})
+    elif brightness > 225:
+        issues.append({"check": "exposure", "level": "fail", "message": "Photo is over-exposed. Avoid direct flash or sunlight on the eye."})
+    if contrast < 18:
+        issues.append({"check": "contrast", "level": "warn", "message": "Low contrast. Make sure the eye fills most of the frame."})
+    if sharpness < 12:
+        issues.append({"check": "blur", "level": "fail", "message": "Photo is blurred. Hold the phone steady and tap to focus on the eye."})
+    elif sharpness < 30:
+        issues.append({"check": "blur", "level": "warn", "message": "Photo is slightly blurred; results may be less reliable."})
+    return {
+        "width": w, "height": h,
+        "brightness": round(brightness, 1), "contrast": round(contrast, 1), "sharpness": round(sharpness, 1),
+        "issues": issues,
+    }
+
+
+QUESTION_RANGES = {
+    "age": (5, 110), "outdoor_years": (0, 80), "outdoor_hours_day": (0, 16),
+    "height_cm": (100, 210), "weight_kg": (25, 200),
+}
+
+
+def answers_quality(answers: dict[str, Any]) -> list[dict[str, str]]:
+    issues = []
+    for key, (lo, hi) in QUESTION_RANGES.items():
+        v = answers.get(key)
+        if v in (None, ""):
+            continue
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            issues.append({"check": key, "level": "warn", "message": f"'{key}' is not a number; ignored."})
+            answers[key] = None
+            continue
+        if not lo <= f <= hi:
+            issues.append({"check": key, "level": "warn", "message": f"'{key}' = {v} looks wrong (expected {lo}-{hi}); ignored."})
+            answers[key] = None
+    if answers.get("outdoor_years") not in (None, "") and answers.get("age") not in (None, ""):
+        if float(answers["outdoor_years"]) > float(answers["age"]):
+            issues.append({"check": "outdoor_years", "level": "warn", "message": "Years outdoors is more than age; ignored."})
+            answers["outdoor_years"] = None
+    return issues
+
+
+# ---------------------------------------------------------------------------
+# Image analysis
+# ---------------------------------------------------------------------------
+
+
+def analyze_image(img: Image.Image) -> dict[str, Any]:
+    models = image_models()
+    if not models:
+        return {"available": False}
+    meta = models["meta"]
+    mean, std = meta["mean"], meta["std"]
+    out: dict[str, Any] = {"available": True}
+
+    if "classifier" in models:
+        cw, ch = meta["classifier"]["input"]
+        x = _to_input(img, cw, ch, mean, std)
+        sess = models["classifier"]
+        logits = sess.run(None, {"image": x})[0][0]
+        probs = _softmax(logits)
+        classes = meta["classifier"]["classes"]
+        out["probabilities"] = {c: round(float(p), 4) for c, p in zip(classes, probs)}
+        out["pterygium_probability"] = float(probs[classes.index("pterygium")])
+        out["threshold"] = float(meta["classifier"]["metrics"].get("chosen_threshold", 0.5))
+        out["heatmap"] = _occlusion_map(sess, x, classes.index("pterygium"), float(probs[classes.index("pterygium")]))
+
+    if "segmenter" in models:
+        sw, sh = meta["segmenter"]["input"]
+        probs = models["segmenter"].run(None, {"image": _to_input(img, sw, sh, mean, std)})[0][0]
+        labels = probs.argmax(0).astype(np.uint8)
+        out["labels"] = labels
+        out["grading"] = grade_from_label_map(labels)
+    return out
+
+
+def _occlusion_map(sess, x: np.ndarray, cls: int, base: float, grid: int = 7) -> np.ndarray:
+    """How much P(pterygium) drops when each patch is hidden (model-agnostic saliency)."""
+    _, _, h, w = x.shape
+    ph, pw = h // grid, w // grid
+    heat = np.zeros((grid, grid), dtype=np.float32)
+    for i in range(grid):
+        for j in range(grid):
+            xo = x.copy()
+            y0, x0 = max(0, i * ph - ph // 2), max(0, j * pw - pw // 2)
+            xo[:, :, y0:y0 + ph * 2, x0:x0 + pw * 2] = 0.0
+            p = float(_softmax(sess.run(None, {"image": xo})[0][0])[cls])
+            heat[i, j] = max(0.0, base - p)
+    if heat.max() > 0:
+        heat /= heat.max()
+    return heat
+
+
+def _overlay_images(img: Image.Image, analysis: dict[str, Any]) -> tuple[Image.Image | None, Image.Image | None]:
+    view = ImageOps.contain(img, (900, 900)).convert("RGB")
+    seg_img = heat_img = None
+    labels = analysis.get("labels")
+    if labels is not None:
+        lab = np.asarray(Image.fromarray(labels).resize(view.size, Image.NEAREST))
+        base = np.asarray(view).astype(np.float32)
+        tint = base.copy()
+        tint[lab == 2] = tint[lab == 2] * 0.45 + np.array([235, 40, 40]) * 0.55
+        tint[lab == 3] = tint[lab == 3] * 0.6 + np.array([40, 120, 235]) * 0.4
+        seg_img = Image.fromarray(tint.clip(0, 255).astype(np.uint8))
+        d = ImageDraw.Draw(seg_img)
+        g = analysis.get("grading") or {}
+        sx, sy = view.size[0] / labels.shape[1], view.size[1] / labels.shape[0]
+        if g.get("cornea_found") and g.get("r_cornea_px"):
+            cx, cy = g["center_xy"][0] * sx, g["center_xy"][1] * sy
+            rc, rp = g["r_cornea_px"] * sx, g["r_pupil_px"] * sx
+            d.ellipse([cx - rc, cy - rc, cx + rc, cy + rc], outline=(60, 220, 120), width=3)
+            d.ellipse([cx - rp, cy - rp, cx + rp, cy + rp], outline=(80, 160, 255), width=2)
+            if g.get("apex_xy"):
+                ax, ay = g["apex_xy"][0] * sx, g["apex_xy"][1] * sy
+                d.line([cx, cy, ax, ay], fill=(255, 230, 0), width=2)
+                d.ellipse([ax - 6, ay - 6, ax + 6, ay + 6], fill=(255, 230, 0))
+    heat = analysis.get("heatmap")
+    if heat is not None:
+        hm = np.asarray(Image.fromarray((heat * 255).astype(np.uint8)).resize(view.size, Image.BICUBIC), dtype=np.float32) / 255.0
+        color = np.stack([np.clip(1.5 - abs(4 * hm - 3), 0, 1), np.clip(1.5 - abs(4 * hm - 2), 0, 1), np.clip(1.5 - abs(4 * hm - 1), 0, 1)], -1)
+        alpha = (0.15 + 0.5 * hm)[..., None]
+        blend = np.asarray(view, dtype=np.float32) / 255.0 * (1 - alpha) + color * alpha
+        heat_img = Image.fromarray((blend * 255).clip(0, 255).astype(np.uint8))
+    return seg_img, heat_img
+
+
+# ---------------------------------------------------------------------------
+# Risk model (questionnaire)
+# ---------------------------------------------------------------------------
+
+
+def _flag(v: Any) -> float | None:
+    if v in (None, ""):
+        return None
+    if isinstance(v, bool):
+        return 1.0 if v else 0.0
+    return 1.0 if str(v).strip().lower() in {"1", "yes", "true", "y"} else 0.0
+
+
+def _num(v: Any) -> float | None:
+    try:
+        return None if v in (None, "") else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def score_risk(answers: dict[str, Any]) -> dict[str, Any]:
+    model = risk_model()
+    if not model:
+        return {"available": False}
+    region = (answers.get("region_type") or "").lower()
+    bmi = None
+    h, w = _num(answers.get("height_cm")), _num(answers.get("weight_kg"))
+    if h and w:
+        bmi = w / (h / 100) ** 2
+    literate = _flag(answers.get("can_read_write"))
+    age = _num(answers.get("age"))
+    values = {
+        "age_years": None if age is None else min(max(age, 40.0), 80.0),
+        "male": None if not answers.get("sex") else (1.0 if str(answers["sex"]).lower().startswith("m") else 0.0),
+        "coastal": None if not region else float(region == "coastal"),
+        "hilly": None if not region else float(region == "hilly"),
+        "illiterate": None if literate is None else 1.0 - literate,
+        "outdoor_work": _flag(answers.get("outdoor_work")),
+        "outdoor_years": _num(answers.get("outdoor_years")),
+        "outdoor_hours_day": _num(answers.get("outdoor_hours_day")),
+        "bmi_25_plus": None if bmi is None else float(bmi >= 25),
+        "smoker": _flag(answers.get("smoker")),
+        "kitchen_smoke": _flag(answers.get("kitchen_smoke")),
+        "gritty_eyes": _flag(answers.get("gritty_eyes")),
+        "blurred_vision": _flag(answers.get("blurred_vision")),
+    }
+    logit = model["intercept"]
+    contributions, imputed = [], []
+    for f in model["features"]:
+        v = values.get(f["name"])
+        if v is None:
+            v = f["default"]
+            imputed.append(f["label"])
+        c = f["coef"] * (v - f["mean"]) / f["scale"]
+        logit += c
+        contributions.append({"feature": f["name"], "label": f["label"], "value": v, "contribution": round(c, 4)})
+    p = 1 / (1 + math.exp(-logit))
+    bands = model["risk_bands"]
+    band = "high" if p >= bands["high"] else "moderate" if p >= bands["moderate"] else "low"
+    contributions.sort(key=lambda c: -abs(c["contribution"]))
+    notes = []
+    if age is not None and age < 40:
+        notes.append("Risk model was trained on adults aged 40+; age treated as 40.")
+    return {
+        "available": True,
+        "probability": round(p, 4),
+        "baseline": model["baseline_prevalence"],
+        "relative_risk": round(p / model["baseline_prevalence"], 2),
+        "band": band,
+        "bmi": None if bmi is None else round(bmi, 1),
+        "contributions": contributions,
+        "imputed": imputed,
+        "notes": notes,
+        "model_auc": model["metrics"]["logistic_regression_cv"]["auc"],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Progression + severity
+# ---------------------------------------------------------------------------
+
+
+def progression_score(answers: dict[str, Any], grade: int, risk: dict[str, Any], previous: dict[str, Any] | None,
+                      encroachment_mm: float | None) -> dict[str, Any]:
+    """Points score from published progression factors. Heuristic, not a validated model."""
+    pts: list[dict[str, Any]] = []
+
+    def add(label: str, points: int) -> None:
+        pts.append({"factor": label, "points": points})
+
+    if grade >= 1:
+        add(f"Current extent grade {grade}", {1: 10, 2: 25, 3: 35}[min(grade, 3)])
+    look = (answers.get("lesion_appearance") or "").lower()
+    if look == "fleshy":
+        add("Thick, red, fleshy growth (active lesion)", 20)
+    elif look == "moderate":
+        add("Partly visible vessels (moderately active)", 10)
+    age = _num(answers.get("age"))
+    if age is not None and age < 50 and grade >= 1:
+        add("Younger than 50 (lesions tend to be more active)", 10)
+    hours = _num(answers.get("outdoor_hours_day"))
+    if hours is not None and hours >= 5:
+        add("5+ hours a day in the sun", 10)
+    if (answers.get("region_type") or "").lower() == "coastal":
+        add("Coastal area (sea glare, high UV)", 5)
+    if _flag(answers.get("uses_sun_protection")) == 0.0:
+        add("No hat / sunglasses outdoors", 10)
+    if risk.get("available") and risk["relative_risk"] >= 1.5:
+        add(f"Risk profile {risk['relative_risk']}x the population average", 10)
+    growth = None
+    if previous and previous.get("encroachment_mm") is not None and encroachment_mm is not None:
+        days = max(1.0, (datetime.now(timezone.utc) - previous["created_at"]).total_seconds() / 86400)
+        delta = encroachment_mm - float(previous["encroachment_mm"])
+        growth = {"previous_mm": previous["encroachment_mm"], "change_mm": round(delta, 2), "days": int(days),
+                  "mm_per_year": round(delta / days * 365, 2), "previous_screening_id": str(previous["id"])}
+        if delta >= 0.5:
+            add(f"Grew {delta:.1f} mm since last screening", 20)
+    score = min(100, sum(p["points"] for p in pts))
+    level = "high" if score >= 60 else "moderate" if score >= 35 else "low"
+    return {"score": score, "level": level, "points": pts, "growth": growth,
+            "note": "Heuristic from published progression risk factors; not a validated prediction model."}
+
+
+def decide_severity(*, quality_fail: bool, suspected: bool, grade: int, mm: float | None, answers: dict[str, Any],
+                    progression: dict[str, Any], risk: dict[str, Any]) -> tuple[str, str, list[str]]:
+    reasons: list[str] = []
+    if quality_fail:
+        return "retake", "Photo quality is too low to assess. Retake the photo following the tips shown.", ["Image failed quality checks"]
+    blurred = _flag(answers.get("blurred_vision")) == 1.0
+    if not suspected:
+        if risk.get("band") == "high":
+            return ("none", "No pterygium seen. High UV-exposure risk profile: re-screen in 6 months and advise a wide-brim hat and sunglasses outdoors.",
+                    ["No lesion detected", "High risk profile from questionnaire"])
+        return "none", "No pterygium seen. Re-screen at the next annual camp; advise sun protection.", ["No lesion detected"]
+
+    mm = mm or 0.0
+    growth = (progression.get("growth") or {}).get("change_mm") or 0
+    if grade >= 3:
+        reasons.append("Growth reaches the pupil (grade 3) - can block vision")
+    if mm >= 3.5:
+        reasons.append(f"About {mm:.1f} mm onto the cornea (>= 3.5 mm)")
+    if mm >= REFERABLE_MM and blurred:
+        reasons.append(f"Referable size ({mm:.1f} mm > {REFERABLE_MM} mm) with blurred vision")
+    if mm >= REFERABLE_MM and growth >= 0.5:
+        reasons.append(f"Referable size and grew {growth:.1f} mm since last visit")
+    if reasons:
+        return "high", "URGENT: report sent to the nearest eye doctor. Help the person get an appointment within 2 weeks.", reasons
+
+    if grade >= 2:
+        reasons.append("Growth is past halfway to the pupil (grade 2)")
+    if mm >= REFERABLE_MM:
+        reasons.append(f"Referable size: about {mm:.1f} mm onto the cornea (> {REFERABLE_MM} mm, SEED definition)")
+    if progression.get("level") == "high":
+        reasons.append("High likelihood of progression")
+    if reasons:
+        return "moderate", "Refer to an eye doctor within 1-3 months (use 'Send to eye doctor'). Advise sunglasses and a hat; lubricating drops for irritation.", reasons
+
+    return ("low", "Early pterygium. No referral needed now: advise sunglasses/hat, re-screen in 6 months to check for growth.",
+            ["Early growth, outer half of the cornea only"])
+
+
+# ---------------------------------------------------------------------------
+# Location + doctors
+# ---------------------------------------------------------------------------
+
+
+def _geocode(place: str) -> tuple[float | None, float | None]:
+    try:
+        from app.services.outbreak_service import geocode_place
+
+        hit = geocode_place(place)
+        if hit:
+            return float(hit["latitude"]), float(hit["longitude"])
+    except Exception as exc:  # network / cache table issues must not block screening
+        logger.warning("Geocoding %r failed: %s", place, exc)
+    return None, None
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.asin(math.sqrt(a))
+
+
+def nearest_eye_doctors(lat: float | None, lon: float | None, limit: int = 3) -> list[dict[str, Any]]:
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT d.id, d.name, d.city, d.clinic_name, d.address, d.latitude, d.longitude,
+                      d.contact_phone, COALESCE(d.contact_email, ua.email) AS email, d.is_available
+               FROM doctors d
+               LEFT JOIN user_accounts ua ON ua.id::text = d.auth_user_id
+               WHERE d.active AND d.specialty ILIKE '%%ophthalm%%' AND d.latitude IS NOT NULL"""
+        )
+        docs = cur.fetchall()
+    for d in docs:
+        d["distance_km"] = round(haversine_km(lat, lon, d["latitude"], d["longitude"]), 1) if lat is not None and lon is not None else None
+    docs.sort(key=lambda d: (d["distance_km"] is None, d["distance_km"] or 0))
+    return [_jsonable(d) for d in docs[:limit]]
+
+
+# ---------------------------------------------------------------------------
+# Screening
+# ---------------------------------------------------------------------------
+
+
+def _person_key(phone: str | None, name: str, village: str | None) -> str:
+    digits = re.sub(r"\D", "", phone or "")
+    if len(digits) >= 10:
+        return f"ph:{digits[-10:]}"
+    return "nv:" + re.sub(r"\s+", " ", f"{name} {village or ''}".strip().lower())
+
+
+def _save_jpeg(img: Image.Image, path: Path) -> str:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.convert("RGB").save(path, "JPEG", quality=88)
+    return str(path.relative_to(BACKEND_ROOT))
+
+
+def _explanations(analysis: dict[str, Any], grading: dict[str, Any], risk: dict[str, Any], severity_reasons: list[str],
+                  asha_grade: int | None, model_grade: int | None) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = []
+    p = analysis.get("pterygium_probability")
+    if p is not None:
+        items.append({"source": "image model", "factor": "Photo looks like pterygium",
+                      "detail": f"{p * 100:.0f}% (flag at {analysis['threshold'] * 100:.0f}%)",
+                      "effect": "raises" if p >= analysis["threshold"] else "lowers"})
+        ping = (analysis.get("probabilities") or {}).get("pinguecula", 0)
+        if ping > 0.4:
+            items.append({"source": "image model", "factor": "Looks like pinguecula (a harmless look-alike that does not grow onto the cornea)",
+                          "detail": f"{ping * 100:.0f}%", "effect": "lowers"})
+    if grading.get("pterygium_found"):
+        items.append({"source": "measurement", "factor": "Growth onto the cornea",
+                      "detail": f"~{grading['encroachment_mm']} mm, {round((grading['fraction_to_pupil'] or 0) * 100)}% of the way to the pupil (grade {grading['grade']})",
+                      "effect": "raises"})
+    if asha_grade is not None and model_grade is not None and asha_grade != model_grade:
+        items.append({"source": "ASHA check", "factor": "ASHA's grade differs from the model's",
+                      "detail": f"ASHA {asha_grade} vs model {model_grade}; the higher grade is used (safety first)", "effect": "raises" if asha_grade > model_grade else "info"})
+    if risk.get("available"):
+        for c in risk["contributions"][:4]:
+            if abs(c["contribution"]) < 0.03:
+                continue
+            items.append({"source": "risk model", "factor": c["label"], "detail": f"log-odds {c['contribution']:+.2f}",
+                          "effect": "raises" if c["contribution"] > 0 else "lowers"})
+    for r in severity_reasons:
+        items.append({"source": "referral rule", "factor": r, "detail": "", "effect": "raises"})
+    return items
+
+
+def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: bytes) -> dict[str, Any]:
+    if not image_bytes:
+        raise AshaError(422, "validation_error", "An eye photo is required", {"image": "Upload a photo"})
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise AshaError(413, "too_large", "Photo is larger than 12 MB")
+    try:
+        img = ImageOps.exif_transpose(Image.open(io.BytesIO(image_bytes))).convert("RGB")
+    except Exception as exc:
+        raise AshaError(422, "bad_image", "Could not read the photo. Use JPG or PNG.", {"image": "Unreadable"}) from exc
+
+    name = (form.get("person_name") or "").strip()
+    if not name:
+        raise AshaError(422, "validation_error", "Person's name is required", {"person_name": "Required"})
+    answers = dict(form.get("answers") or {})
+    answers.setdefault("age", form.get("age"))
+    answers.setdefault("sex", form.get("sex"))
+    data_issues = answers_quality(answers)
+
+    quality = image_quality(img)
+    analysis = analyze_image(img)
+    grading = analysis.get("grading") or {}
+    if analysis.get("available") and analysis.get("labels") is not None and not grading.get("cornea_found"):
+        quality["issues"].append({"check": "eye_found", "level": "fail",
+                                  "message": "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."})
+    quality["issues"].extend(data_issues)
+    quality_fail = any(i["level"] == "fail" for i in quality["issues"] if i["check"] in {"resolution", "exposure", "blur", "eye_found"})
+    quality["status"] = "fail" if quality_fail else "warn" if quality["issues"] else "ok"
+
+    p = analysis.get("pterygium_probability")
+    thr = analysis.get("threshold", 0.5)
+    seg_found = bool(grading.get("pterygium_found"))
+    asha_grade = _num(answers.get("asha_grade"))
+    asha_grade = int(asha_grade) if asha_grade is not None else None
+    if p is not None:
+        suspected = p >= thr or (seg_found and p >= 0.5 * thr)
+    else:  # no image model: rely on ASHA's visual check
+        suspected = bool(asha_grade and asha_grade > 0)
+    if asha_grade and asha_grade > 0 and not suspected:
+        suspected = True  # ASHA saw a growth: never silently drop it
+
+    model_grade = int(grading["grade"]) if seg_found and grading.get("grade") else (1 if suspected and p is not None else None)
+    grade = max(model_grade or 0, asha_grade or 0) if suspected else 0
+    mm = grading.get("encroachment_mm") if seg_found else None
+
+    risk = score_risk(answers)
+    person_key = _person_key(form.get("person_phone"), name, form.get("village"))
+    eye = form.get("eye") if form.get("eye") in ("left", "right") else "unknown"
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT id, encroachment_mm, grade, created_at FROM eye_screenings
+               WHERE person_key = %s AND eye = %s AND severity <> 'retake' ORDER BY created_at DESC LIMIT 1""",
+            (person_key, eye),
+        )
+        previous = cur.fetchone()
+    progression = progression_score(answers, grade, risk, previous, mm) if suspected else {"score": 0, "level": "low", "points": [], "growth": None}
+    severity, recommendation, reasons = decide_severity(
+        quality_fail=quality_fail, suspected=suspected, grade=grade, mm=mm, answers=answers, progression=progression, risk=risk,
+    )
+    explanation = _explanations(analysis, grading, risk, reasons, asha_grade, model_grade if suspected else None)
+
+    lat, lon = _num(form.get("latitude")), _num(form.get("longitude"))
+    location_source = "gps"
+    if lat is None or lon is None:
+        lat, lon = _geocode(", ".join(p for p in [form.get("village"), worker.get("district"), worker.get("state")] if p)) if form.get("village") else (None, None)
+        location_source = "village"
+    if lat is None or lon is None:
+        lat, lon, location_source = worker.get("latitude"), worker.get("longitude"), "asha_worker"
+
+    sid = uuid.uuid4()
+    image_path = _save_jpeg(ImageOps.contain(img, (1600, 1600)), UPLOAD_DIR / f"{sid}.jpg")
+    seg_img, heat_img = _overlay_images(img, analysis) if analysis.get("available") else (None, None)
+    overlay_path = _save_jpeg(seg_img, UPLOAD_DIR / f"{sid}_seg.jpg") if seg_img else None
+    heatmap_path = _save_jpeg(heat_img, UPLOAD_DIR / f"{sid}_heat.jpg") if heat_img else None
+
+    image_result = {k: v for k, v in analysis.items() if k not in ("labels", "heatmap")}
+    image_result["suspected"] = suspected
+    image_result["model_grade"] = model_grade
+    image_result["asha_grade"] = asha_grade
+    image_result["location_source"] = location_source
+
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO eye_screenings (id, worker_id, person_name, person_phone, person_key, age, sex, village,
+                   latitude, longitude, occupation, eye, answers, image_path, overlay_path, heatmap_path, quality,
+                   image_result, risk_result, progression, explanation, pterygium_probability, grade, encroachment_mm,
+                   severity, recommendation)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+            (
+                sid, worker["id"], name, form.get("person_phone"), person_key, _num(answers.get("age")) and int(_num(answers.get("age"))),
+                answers.get("sex"), form.get("village"), lat, lon, form.get("occupation"), eye, Json(answers), image_path,
+                overlay_path, heatmap_path, Json(quality), Json(_jsonable(image_result)), Json(risk),
+                Json(_jsonable(progression)), Json(explanation), p, grade, mm, severity, recommendation,
+            ),
+        )
+
+    referral = None
+    if severity == "high":
+        try:
+            referral = send_referral(str(sid), worker, doctor_id=None, trigger="auto")
+        except AshaError as exc:
+            logger.warning("Auto referral failed for %s: %s", sid, exc.message)
+    result = get_screening(str(sid), worker_id=str(worker["id"]))
+    result["auto_referral"] = referral
+    return result
+
+
+def _b64(path: str | None) -> str | None:
+    if not path:
+        return None
+    full = BACKEND_ROOT / path
+    if not full.exists():
+        return None
+    return "data:image/jpeg;base64," + base64.b64encode(full.read_bytes()).decode()
+
+
+def get_screening(screening_id: str, *, worker_id: str | None = None, doctor_id: str | None = None,
+                  with_images: bool = True) -> dict[str, Any]:
+    if not _is_uuid(screening_id):
+        raise AshaError(404, "not_found", "Screening not found")
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT s.*, w.name AS worker_name, w.phone AS worker_phone, w.village AS worker_village,
+                      w.district AS worker_district
+               FROM eye_screenings s JOIN asha_workers w ON w.id = s.worker_id WHERE s.id = %s""",
+            (screening_id,),
+        )
+        s = cur.fetchone()
+        if not s:
+            raise AshaError(404, "not_found", "Screening not found")
+        cur.execute(
+            """SELECT r.*, d.name AS doctor_name, d.clinic_name, d.address, d.city, d.contact_phone
+               FROM eye_referrals r JOIN doctors d ON d.id = r.doctor_id WHERE r.screening_id = %s ORDER BY r.created_at""",
+            (screening_id,),
+        )
+        referrals = cur.fetchall()
+        cur.execute(
+            """SELECT id, created_at, grade, encroachment_mm, severity, pterygium_probability FROM eye_screenings
+               WHERE person_key = %s AND eye = %s AND severity <> 'retake' ORDER BY created_at""",
+            (s["person_key"], s["eye"]),
+        )
+        history = cur.fetchall()
+    if worker_id and str(s["worker_id"]) != str(worker_id):
+        raise AshaError(404, "not_found", "Screening not found")
+    if doctor_id and not any(str(r["doctor_id"]) == str(doctor_id) for r in referrals):
+        raise AshaError(404, "not_found", "Screening not found")
+    out = _jsonable(s)
+    out["referrals"] = _jsonable(referrals)
+    out["history"] = _jsonable(history)
+    if with_images:
+        out["images"] = {"photo": _b64(s["image_path"]), "segmentation": _b64(s["overlay_path"]), "heatmap": _b64(s["heatmap_path"])}
+    out["nearby_doctors"] = nearest_eye_doctors(s["latitude"], s["longitude"])
+    out["models"] = models_status()
+    return out
+
+
+def list_screenings(worker_id: str, severity: str | None = None, q: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+    sql = """SELECT s.id, s.person_name, s.person_phone, s.age, s.sex, s.village, s.eye, s.grade, s.encroachment_mm,
+                    s.severity, s.pterygium_probability, s.created_at,
+                    (SELECT count(*) FROM eye_referrals r WHERE r.screening_id = s.id) AS referral_count,
+                    (SELECT r.status FROM eye_referrals r WHERE r.screening_id = s.id ORDER BY r.created_at DESC LIMIT 1) AS referral_status
+             FROM eye_screenings s WHERE s.worker_id = %s"""
+    params: list[Any] = [worker_id]
+    if severity:
+        sql += " AND s.severity = %s"
+        params.append(severity)
+    if q:
+        sql += " AND (s.person_name ILIKE %s OR s.village ILIKE %s OR s.person_phone ILIKE %s)"
+        params += [f"%{q}%"] * 3
+    sql += " ORDER BY s.created_at DESC LIMIT %s"
+    params.append(limit)
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(sql, params)
+        return _jsonable(cur.fetchall())
+
+
+def dashboard(worker_id: str) -> dict[str, Any]:
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT severity, count(*) AS n FROM eye_screenings WHERE worker_id = %s GROUP BY severity", (worker_id,))
+        by_sev = {r["severity"]: r["n"] for r in cur.fetchall()}
+        cur.execute(
+            """SELECT COALESCE(NULLIF(village, ''), 'Unknown') AS village, count(*) AS screened,
+                      count(*) FILTER (WHERE severity IN ('low','moderate','high')) AS suspected,
+                      count(*) FILTER (WHERE severity = 'high') AS high
+               FROM eye_screenings WHERE worker_id = %s AND severity <> 'retake'
+               GROUP BY 1 ORDER BY suspected DESC, screened DESC LIMIT 12""",
+            (worker_id,),
+        )
+        villages = cur.fetchall()
+        cur.execute(
+            """SELECT r.status, count(*) AS n FROM eye_referrals r JOIN eye_screenings s ON s.id = r.screening_id
+               WHERE s.worker_id = %s GROUP BY r.status""",
+            (worker_id,),
+        )
+        referrals = {r["status"]: r["n"] for r in cur.fetchall()}
+        cur.execute(
+            """SELECT s.id, s.person_name, s.village, s.severity, s.grade, s.created_at FROM eye_screenings s
+               WHERE s.worker_id = %s AND s.severity IN ('high','moderate')
+                 AND NOT EXISTS (SELECT 1 FROM eye_referrals r WHERE r.screening_id = s.id AND r.status IN ('seen','closed'))
+               ORDER BY CASE s.severity WHEN 'high' THEN 0 ELSE 1 END, s.created_at DESC LIMIT 10""",
+            (worker_id,),
+        )
+        priority = cur.fetchall()
+    total = sum(by_sev.values())
+    return _jsonable({
+        "total": total,
+        "by_severity": {k: by_sev.get(k, 0) for k in SEVERITY_ORDER},
+        "villages": villages,
+        "referrals": referrals,
+        "priority": priority,
+        "models": models_status(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Referral + report
+# ---------------------------------------------------------------------------
+
+
+def send_referral(screening_id: str, worker: dict[str, Any], *, doctor_id: str | None, trigger: str = "manual") -> dict[str, Any]:
+    s = get_screening(screening_id, worker_id=str(worker["id"]), with_images=False)
+    if s["severity"] in ("retake", "none") and trigger == "auto":
+        raise AshaError(400, "not_referable", "Nothing to refer")
+    if doctor_id:
+        doctors = [d for d in nearest_eye_doctors(s["latitude"], s["longitude"], limit=50) if d["id"] == doctor_id]
+    else:
+        doctors = nearest_eye_doctors(s["latitude"], s["longitude"], limit=1)
+    if not doctors:
+        raise AshaError(404, "no_doctor", "No eye doctor with a known location was found")
+    doc = doctors[0]
+    urgency = "urgent" if s["severity"] == "high" else "routine"
+
+    delivery: dict[str, Any] = {"in_app": True}
+    report_html = render_report_html(get_screening(screening_id, worker_id=str(worker["id"])), doc, urgency)
+    subject = f"[{urgency.upper()}] Pterygium screening referral - {s['person_name']} ({s.get('village') or 'village n/a'})"
+    if doc.get("email") and settings.smtp_username and settings.smtp_password:
+        try:
+            from app.services.smtp_service import _send_email_sync
+
+            _send_email_sync(doc["email"], subject, report_html,
+                             f"{subject}\nSeverity: {s['severity']}. Open CareSync > Eye Referrals to view the full report.")
+            delivery["email"] = "sent"
+        except Exception as exc:
+            logger.warning("Referral email failed: %s", exc)
+            delivery["email"] = f"failed: {exc}"
+    else:
+        delivery["email"] = "not configured (set SMTP_* in backend/.env)"
+    try:
+        from app.services.sms_service import send_sms_sync, sms_configured
+
+        if sms_configured() and doc.get("contact_phone"):
+            send_sms_sync(doc["contact_phone"], f"CareSync: {urgency} pterygium referral for {s['person_name']} "
+                                                f"({s.get('village') or ''}), grade {s['grade']}. See Eye Referrals in CareSync.")
+            delivery["sms"] = "sent"
+    except Exception as exc:
+        delivery["sms"] = f"failed: {exc}"
+
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO eye_referrals (screening_id, doctor_id, distance_km, urgency, trigger, delivery)
+               VALUES (%s,%s,%s,%s,%s,%s)
+               ON CONFLICT (screening_id, doctor_id) DO UPDATE SET urgency = EXCLUDED.urgency,
+                   delivery = EXCLUDED.delivery, updated_at = now()
+               RETURNING *""",
+            (screening_id, doc["id"], doc.get("distance_km"), urgency, trigger, Json(delivery)),
+        )
+        ref = cur.fetchone()
+    out = _jsonable(ref)
+    out["doctor"] = doc
+    return out
+
+
+def doctor_referrals(doctor_id: str) -> list[dict[str, Any]]:
+    if not _is_uuid(doctor_id):
+        return []
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT r.*, s.person_name, s.person_phone, s.age, s.sex, s.village, s.eye, s.grade, s.encroachment_mm,
+                      s.severity, s.pterygium_probability, s.recommendation, s.created_at AS screened_at,
+                      w.name AS worker_name, w.phone AS worker_phone
+               FROM eye_referrals r JOIN eye_screenings s ON s.id = r.screening_id
+               JOIN asha_workers w ON w.id = s.worker_id
+               WHERE r.doctor_id = %s ORDER BY CASE r.urgency WHEN 'urgent' THEN 0 ELSE 1 END,
+                     CASE r.status WHEN 'sent' THEN 0 ELSE 1 END, r.created_at DESC""",
+            (doctor_id,),
+        )
+        return _jsonable(cur.fetchall())
+
+
+def update_referral(referral_id: str, doctor_id: str, status: str | None, note: str | None) -> dict[str, Any]:
+    if not (_is_uuid(referral_id) and _is_uuid(doctor_id)):
+        raise AshaError(404, "not_found", "Referral not found")
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """UPDATE eye_referrals SET status = COALESCE(%s, status), doctor_note = COALESCE(%s, doctor_note), updated_at = now()
+               WHERE id = %s AND doctor_id = %s RETURNING *""",
+            (status, note, referral_id, doctor_id),
+        )
+        row = cur.fetchone()
+    if not row:
+        raise AshaError(404, "not_found", "Referral not found")
+    return _jsonable(row)
+
+
+SEVERITY_COLORS = {"high": "#b42318", "moderate": "#b54708", "low": "#027a48", "none": "#344054", "retake": "#475467"}
+
+
+def render_report_html(s: dict[str, Any], doctor: dict[str, Any] | None = None, urgency: str | None = None) -> str:
+    e = lambda v: html.escape("" if v is None else str(v))  # noqa: E731
+    sev = s["severity"]
+    color = SEVERITY_COLORS.get(sev, "#344054")
+    imgs = s.get("images") or {}
+    risk = s.get("risk_result") or {}
+    prog = s.get("progression") or {}
+    img_tags = "".join(
+        f'<figure style="margin:0;flex:1;min-width:200px"><img src="{src}" style="width:100%;border-radius:8px"/>'
+        f'<figcaption style="font-size:12px;color:#667085">{e(cap)}</figcaption></figure>'
+        for src, cap in [(imgs.get("photo"), "Photo"), (imgs.get("segmentation"), "Detected cornea (green), pupil (blue), growth (red), apex (yellow)"),
+                         (imgs.get("heatmap"), "Where the model looked")]
+        if src
+    )
+    expl = "".join(
+        f"<tr><td>{e(x['source'])}</td><td>{e(x['factor'])}</td><td>{e(x['detail'])}</td><td>{e(x['effect'])}</td></tr>"
+        for x in s.get("explanation") or []
+    )
+    q_issues = "".join(f"<li>{e(i['message'])}</li>" for i in (s.get("quality") or {}).get("issues", []))
+    prog_rows = "".join(f"<li>{e(p['factor'])} (+{p['points']})</li>" for p in prog.get("points", []))
+    doc_block = ""
+    if doctor:
+        doc_block = (f"<p><b>Referred to:</b> {e(doctor.get('name'))}, {e(doctor.get('clinic_name'))}, {e(doctor.get('address'))}"
+                     f" ({e(doctor.get('distance_km'))} km) &middot; <b>Urgency:</b> {e(urgency)}</p>")
+    prob = s.get("pterygium_probability")
+    return f"""<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#101828;max-width:860px;margin:auto;padding:16px">
+<h2 style="margin:0">Pterygium screening report</h2>
+<p style="color:#667085;margin:4px 0 12px">CareSync AI &middot; community eye screening &middot; {e(s['created_at'][:16].replace('T', ' '))} UTC</p>
+<div style="border-left:6px solid {color};background:#f9fafb;padding:12px 16px;border-radius:6px">
+<b style="color:{color};font-size:18px">Severity: {e(sev.upper())}</b><br/>{e(s.get('recommendation'))}</div>
+{doc_block}
+<h3>Person</h3>
+<p>{e(s['person_name'])}, {e(s.get('age'))} y, {e(s.get('sex'))} &middot; {e(s.get('village'))} &middot; phone {e(s.get('person_phone'))}<br/>
+Eye: {e(s.get('eye'))} &middot; Occupation: {e(s.get('occupation'))}<br/>
+Screened by ASHA worker {e(s.get('worker_name'))} ({e(s.get('worker_phone'))})</p>
+<h3>Findings</h3>
+<ul>
+<li>Pterygium probability (image model): {'n/a' if prob is None else f'{prob * 100:.0f}%'}</li>
+<li>Extent grade: {e(s.get('grade'))} (1 = outer half of cornea, 2 = past halfway, 3 = reaches pupil)</li>
+<li>Estimated growth onto cornea: {e(s.get('encroachment_mm'))} mm (referable if &gt; 2.5 mm)</li>
+<li>Questionnaire risk: {e(risk.get('band'))} ({e(risk.get('relative_risk'))}&times; population average)</li>
+<li>Progression likelihood: {e(prog.get('level'))} ({e(prog.get('score'))}/100)</li>
+</ul>
+<div style="display:flex;gap:8px;flex-wrap:wrap">{img_tags}</div>
+<h3>Why this result</h3>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;font-size:13px" border="1">
+<tr style="background:#f2f4f7"><th>Source</th><th>Factor</th><th>Detail</th><th>Effect</th></tr>{expl}</table>
+<h4>Progression factors</h4><ul>{prog_rows or '<li>None</li>'}</ul>
+<h4>Data quality</h4><ul>{q_issues or '<li>All checks passed</li>'}</ul>
+<p style="font-size:12px;color:#667085;margin-top:20px">Decision support only &mdash; not a diagnosis. Image models were trained on public slit-lamp
+datasets and need validation on local field photos; the risk model is trained on ICMR-EYE SEE data (rural India, 40+).
+Final assessment must be made by an ophthalmologist.</p>
+</body></html>"""
