@@ -6,9 +6,9 @@ import { StatsSection } from "@/components/marketing/stats-section";
 import { CtaSection } from "@/components/marketing/cta-section";
 
 export const metadata: Metadata = {
-  title: "CareSync AI: Early Pterygium Screening",
+  title: "CareSync AI: AI-Assisted Pterygium Screening",
   description:
-    "The sun leaves a mark. We catch it before it spreads. ASHA workers screen outdoor workers for pterygium with a phone photo; urgent cases go straight to the nearest eye doctor.",
+    "AI-assisted pterygium screening for high-risk outdoor workers. ASHA workers capture a single smartphone image, and urgent cases are referred directly to the nearest ophthalmologist.",
 };
 
 export default function LandingPage() {

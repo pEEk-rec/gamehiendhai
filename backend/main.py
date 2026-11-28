@@ -32,6 +32,8 @@ app.add_middleware(
         "http://localhost:3001",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:3001",
+        "http://localhost:3010",
+        "http://127.0.0.1:3010",
         "https://care-sync-ai-delta.vercel.app",
     ],
     allow_origin_regex=r"https://.*\.vercel\.app",
