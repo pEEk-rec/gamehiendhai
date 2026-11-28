@@ -22,3 +22,8 @@ bin-release/
 # Pterygium ML (training env + downloaded datasets)
 ml/.venv/
 ml/data/
+
+# SAM weights (auto-downloaded by ultralytics, 154 MB)
+sam2.1_b.pt
+__pycache__/
+*.pyc

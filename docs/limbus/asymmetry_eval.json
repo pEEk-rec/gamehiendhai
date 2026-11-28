@@ -1,0 +1,17 @@
+{
+  "n": {
+    "pterygium": 163,
+    "pinguecula": 357,
+    "normal": 245
+  },
+  "AUC redness_asym: pterygium vs normal": 0.507,
+  "AUC redness_asym: pterygium vs pinguecula": 0.496,
+  "median redness_asym pterygium": 6.0,
+  "median redness_asym pinguecula": 6.0,
+  "median redness_asym normal": 7.0,
+  "AUC vessel_asym: pterygium vs normal": 0.459,
+  "AUC vessel_asym: pterygium vs pinguecula": 0.511,
+  "median vessel_asym pterygium": 2.861,
+  "median vessel_asym pinguecula": 2.744,
+  "median vessel_asym normal": 3.305
+}
