@@ -23,3 +23,5 @@ bin-release/
 ml/.venv/
 ml/data/
 ml/*.log
+backend.log
+frontend.log

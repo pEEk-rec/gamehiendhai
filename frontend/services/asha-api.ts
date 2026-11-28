@@ -54,8 +54,36 @@ export type ModelsStatus = {
   segmenter_metrics?: { iou: Record<string, number>; grading: Record<string, number> };
 };
 
+export type Markers = {
+  cornea?: { cx: number; cy: number; rx: number; ry: number };
+  pupil?: { cx: number; cy: number; rx: number; ry: number };
+  apex?: { x: number; y: number };
+  lesion_box?: { x0: number; y0: number; x1: number; y1: number };
+  measurement?: { mm: number | null; fraction_to_pupil: number | null; grade: number | null; side: string | null };
+};
+
+export type GuidanceStep = { action: string; who: string; when: string; done?: boolean };
+
+export type Guidance = {
+  tone: "urgent" | "warning" | "info" | "good" | "neutral";
+  headline: string;
+  happening: string[];
+  needed: GuidanceStep[];
+  follow_up: string | null;
+  warning_signs: string[];
+  counselling: string[];
+};
+
+export type PipelineStep = {
+  key: string;
+  label: string;
+  status: "ok" | "warn" | "fail" | "skip" | "found" | "urgent" | "pending";
+  detail: string;
+};
+
 export type Screening = {
   id: string;
+  patient_id: string | null;
   worker_id: string;
   worker_name: string;
   worker_phone: string | null;
@@ -79,6 +107,7 @@ export type Screening = {
     model_grade: number | null;
     asha_grade: number | null;
     location_source: string;
+    markers?: Markers;
     grading?: { cornea_found: boolean; pterygium_found: boolean; grade: number | null; encroachment_mm: number | null; fraction_to_pupil: number | null; side: string | null };
   };
   risk_result: {
@@ -106,7 +135,15 @@ export type Screening = {
   severity: Severity;
   recommendation: string;
   created_at: string;
-  images?: { photo: string | null; segmentation: string | null; heatmap: string | null };
+  images?: {
+    photo: string | null;
+    segmentation: string | null;
+    heatmap: string | null;
+    lesion_layer?: string | null;
+    attention_layer?: string | null;
+  };
+  guidance: Guidance;
+  pipeline: PipelineStep[];
   referrals: Referral[];
   history: { id: string; created_at: string; grade: number | null; encroachment_mm: number | null; severity: Severity; pterygium_probability: number | null }[];
   nearby_doctors: EyeDoctor[];
@@ -118,14 +155,70 @@ export type Screening = {
 export type ScreeningListItem = Pick<
   Screening,
   "id" | "person_name" | "person_phone" | "age" | "sex" | "village" | "eye" | "grade" | "encroachment_mm" | "severity" | "pterygium_probability" | "created_at"
-> & { referral_count: number; referral_status: Referral["status"] | null };
+> & { patient_id: string | null; referral_count: number; referral_status: Referral["status"] | null };
+
+export type Patient = {
+  id: string;
+  worker_id: string;
+  name: string;
+  phone: string | null;
+  age: number | null;
+  sex: string | null;
+  village: string | null;
+  occupation: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  notes: string | null;
+  created_at: string;
+};
+
+export type PatientListItem = Patient & {
+  screening_count: number;
+  last_at: string | null;
+  last_severity: Severity | null;
+  last_grade: number | null;
+  last_screening_id: string | null;
+  worst_severity: Severity | null;
+  referral_status: Referral["status"] | null;
+};
+
+export type PatientScreening = {
+  id: string;
+  eye: "left" | "right" | "unknown";
+  created_at: string;
+  severity: Severity;
+  grade: number | null;
+  encroachment_mm: number | null;
+  pterygium_probability: number | null;
+  recommendation: string;
+  referral_status: Referral["status"] | null;
+  referred_to: string | null;
+};
+
+export type PatientDetail = Patient & {
+  screenings: PatientScreening[];
+  latest_by_eye: Partial<Record<"left" | "right" | "unknown", PatientScreening>>;
+};
+
+export type PatientInput = {
+  name: string;
+  phone?: string | null;
+  age?: number | null;
+  sex?: string | null;
+  village?: string | null;
+  occupation?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  notes?: string | null;
+};
 
 export type AshaDashboard = {
   total: number;
+  patients: number;
   by_severity: Record<Severity, number>;
   villages: { village: string; screened: number; suspected: number; high: number }[];
   referrals: Record<string, number>;
-  priority: { id: string; person_name: string; village: string | null; severity: Severity; grade: number | null; created_at: string }[];
+  priority: { id: string; patient_id: string | null; person_name: string; village: string | null; severity: Severity; grade: number | null; created_at: string }[];
   models: ModelsStatus;
 };
 
@@ -204,6 +297,19 @@ export function createScreening(token: string, image: File, payload: Record<stri
 
 export const referScreening = (token: string, id: string, doctorId?: string) =>
   request<Referral & { doctor: EyeDoctor }>(`/asha/screenings/${id}/refer`, json({ doctor_id: doctorId || null }), token);
+
+export const listPatients = (token: string, params: { q?: string; severity?: string } = {}) => {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);
+  return request<PatientListItem[]>(`/asha/patients${qs.toString() ? `?${qs}` : ""}`, {}, token);
+};
+
+export const getPatient = (token: string, id: string) => request<PatientDetail>(`/asha/patients/${id}`, {}, token);
+
+export const createPatient = (token: string, input: PatientInput) =>
+  request<Patient>("/asha/patients", json(input), token);
+
+export const updatePatient = (token: string, id: string, input: PatientInput) =>
+  request<Patient>(`/asha/patients/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }, token);
 
 export const getModelsStatus = (token: string) => request<ModelsStatus>("/asha/models", {}, token);
 

@@ -999,6 +999,29 @@ def _explanations(analysis: dict[str, Any], grading: dict[str, Any], risk: dict[
     return items
 
 
+def _resolve_patient(worker: dict[str, Any], form: dict[str, Any]) -> dict[str, Any]:
+    """The registered patient this screening belongs to: the given patient_id, or an existing
+    patient with the same phone / name+village, or a newly registered one."""
+    if form.get("patient_id"):
+        return _jsonable(_get_patient_row(str(worker["id"]), str(form["patient_id"])))
+    name = (form.get("person_name") or "").strip()
+    if not name:
+        raise AshaError(422, "validation_error", "Choose a registered patient or enter the person's name", {"person_name": "Required"})
+    key = _person_key(form.get("person_phone"), name, form.get("village"))
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT * FROM asha_patients WHERE worker_id = %s AND person_key = %s ORDER BY created_at LIMIT 1",
+                    (worker["id"], key))
+        row = cur.fetchone()
+    if row:
+        return _jsonable(row)
+    answers = form.get("answers") or {}
+    return create_patient(worker, {
+        "name": name, "phone": form.get("person_phone"), "age": form.get("age") or answers.get("age"),
+        "sex": form.get("sex") or answers.get("sex"), "village": form.get("village"), "occupation": form.get("occupation"),
+        "latitude": form.get("latitude"), "longitude": form.get("longitude"),
+    }, allow_duplicate=True)
+
+
 def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: bytes) -> dict[str, Any]:
     if not image_bytes:
         raise AshaError(422, "validation_error", "An eye photo is required", {"image": "Upload a photo"})
@@ -1009,9 +1032,13 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
     except Exception as exc:
         raise AshaError(422, "bad_image", "Could not read the photo. Use JPG or PNG.", {"image": "Unreadable"}) from exc
 
-    name = (form.get("person_name") or "").strip()
-    if not name:
-        raise AshaError(422, "validation_error", "Person's name is required", {"person_name": "Required"})
+    patient = _resolve_patient(worker, form)
+    form = {**form, "person_name": patient["name"], "person_phone": patient.get("phone"),
+            "village": patient.get("village"), "occupation": form.get("occupation") or patient.get("occupation"),
+            "age": form.get("age") or patient.get("age"), "sex": form.get("sex") or patient.get("sex")}
+    if form.get("latitude") in (None, "") and patient.get("latitude") is not None:
+        form["latitude"], form["longitude"] = patient["latitude"], patient["longitude"]
+    name = patient["name"]
     answers = dict(form.get("answers") or {})
     answers.setdefault("age", form.get("age"))
     answers.setdefault("sex", form.get("sex"))
@@ -1049,8 +1076,9 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
     with _conn() as conn, conn.cursor() as cur:
         cur.execute(
             """SELECT id, encroachment_mm, grade, created_at FROM eye_screenings
-               WHERE person_key = %s AND eye = %s AND severity <> 'retake' ORDER BY created_at DESC LIMIT 1""",
-            (person_key, eye),
+               WHERE (patient_id = %s OR (patient_id IS NULL AND person_key = %s)) AND eye = %s AND severity <> 'retake'
+               ORDER BY created_at DESC LIMIT 1""",
+            (patient["id"], person_key, eye),
         )
         previous = cur.fetchone()
     progression = progression_score(answers, grade, risk, previous, mm) if suspected else {"score": 0, "level": "low", "points": [], "growth": None}
@@ -1072,25 +1100,31 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
     seg_img, heat_img = _overlay_images(img, analysis) if analysis.get("available") else (None, None)
     overlay_path = _save_jpeg(seg_img, UPLOAD_DIR / f"{sid}_seg.jpg") if seg_img else None
     heatmap_path = _save_jpeg(heat_img, UPLOAD_DIR / f"{sid}_heat.jpg") if heat_img else None
+    markers, lesion_png, heat_png = marker_layers(analysis) if analysis.get("available") else ({}, None, None)
+    if lesion_png is not None:
+        markers["lesion_layer"] = _save_png(lesion_png, UPLOAD_DIR / f"{sid}_lesion.png")
+    if heat_png is not None:
+        markers["heat_layer"] = _save_png(heat_png, UPLOAD_DIR / f"{sid}_attn.png")
 
     image_result = {k: v for k, v in analysis.items() if k not in ("labels", "heatmap")}
     image_result["suspected"] = suspected
     image_result["model_grade"] = model_grade
     image_result["asha_grade"] = asha_grade
     image_result["location_source"] = location_source
+    image_result["markers"] = markers
 
     with _conn() as conn, conn.cursor() as cur:
         cur.execute(
             """INSERT INTO eye_screenings (id, worker_id, person_name, person_phone, person_key, age, sex, village,
                    latitude, longitude, occupation, eye, answers, image_path, overlay_path, heatmap_path, quality,
                    image_result, risk_result, progression, explanation, pterygium_probability, grade, encroachment_mm,
-                   severity, recommendation)
-               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                   severity, recommendation, patient_id)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             (
                 sid, worker["id"], name, form.get("person_phone"), person_key, _num(answers.get("age")) and int(_num(answers.get("age"))),
                 answers.get("sex"), form.get("village"), lat, lon, form.get("occupation"), eye, Json(answers), image_path,
                 overlay_path, heatmap_path, Json(quality), Json(_jsonable(image_result)), Json(risk),
-                Json(_jsonable(progression)), Json(explanation), p, grade, mm, severity, recommendation,
+                Json(_jsonable(progression)), Json(explanation), p, grade, mm, severity, recommendation, patient["id"],
             ),
         )
 
@@ -1105,13 +1139,13 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
     return result
 
 
-def _b64(path: str | None) -> str | None:
+def _b64(path: str | None, mime: str = "image/jpeg") -> str | None:
     if not path:
         return None
     full = BACKEND_ROOT / path
     if not full.exists():
         return None
-    return "data:image/jpeg;base64," + base64.b64encode(full.read_bytes()).decode()
+    return f"data:{mime};base64," + base64.b64encode(full.read_bytes()).decode()
 
 
 def get_screening(screening_id: str, *, worker_id: str | None = None, doctor_id: str | None = None,
@@ -1136,8 +1170,9 @@ def get_screening(screening_id: str, *, worker_id: str | None = None, doctor_id:
         referrals = cur.fetchall()
         cur.execute(
             """SELECT id, created_at, grade, encroachment_mm, severity, pterygium_probability FROM eye_screenings
-               WHERE person_key = %s AND eye = %s AND severity <> 'retake' ORDER BY created_at""",
-            (s["person_key"], s["eye"]),
+               WHERE (patient_id = %s OR (%s::uuid IS NULL AND person_key = %s)) AND eye = %s AND severity <> 'retake'
+               ORDER BY created_at""",
+            (s["patient_id"], s["patient_id"], s["person_key"], s["eye"]),
         )
         history = cur.fetchall()
     if worker_id and str(s["worker_id"]) != str(worker_id):
@@ -1147,16 +1182,23 @@ def get_screening(screening_id: str, *, worker_id: str | None = None, doctor_id:
     out = _jsonable(s)
     out["referrals"] = _jsonable(referrals)
     out["history"] = _jsonable(history)
+    markers = (out.get("image_result") or {}).get("markers") or {}
     if with_images:
-        out["images"] = {"photo": _b64(s["image_path"]), "segmentation": _b64(s["overlay_path"]), "heatmap": _b64(s["heatmap_path"])}
+        out["images"] = {
+            "photo": _b64(s["image_path"]), "segmentation": _b64(s["overlay_path"]), "heatmap": _b64(s["heatmap_path"]),
+            "lesion_layer": _b64(markers.get("lesion_layer"), "image/png"),
+            "attention_layer": _b64(markers.get("heat_layer"), "image/png"),
+        }
     out["nearby_doctors"] = nearest_eye_doctors(s["latitude"], s["longitude"])
     out["models"] = models_status()
+    out["guidance"] = build_guidance(out)
+    out["pipeline"] = build_pipeline(out)
     return out
 
 
 def list_screenings(worker_id: str, severity: str | None = None, q: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
     sql = """SELECT s.id, s.person_name, s.person_phone, s.age, s.sex, s.village, s.eye, s.grade, s.encroachment_mm,
-                    s.severity, s.pterygium_probability, s.created_at,
+                    s.severity, s.pterygium_probability, s.created_at, s.patient_id,
                     (SELECT count(*) FROM eye_referrals r WHERE r.screening_id = s.id) AS referral_count,
                     (SELECT r.status FROM eye_referrals r WHERE r.screening_id = s.id ORDER BY r.created_at DESC LIMIT 1) AS referral_status
              FROM eye_screenings s WHERE s.worker_id = %s"""
@@ -1178,6 +1220,8 @@ def dashboard(worker_id: str) -> dict[str, Any]:
     with _conn() as conn, conn.cursor() as cur:
         cur.execute("SELECT severity, count(*) AS n FROM eye_screenings WHERE worker_id = %s GROUP BY severity", (worker_id,))
         by_sev = {r["severity"]: r["n"] for r in cur.fetchall()}
+        cur.execute("SELECT count(*) AS n FROM asha_patients WHERE worker_id = %s", (worker_id,))
+        patient_count = cur.fetchone()["n"]
         cur.execute(
             """SELECT COALESCE(NULLIF(village, ''), 'Unknown') AS village, count(*) AS screened,
                       count(*) FILTER (WHERE severity IN ('low','moderate','high')) AS suspected,
@@ -1194,7 +1238,7 @@ def dashboard(worker_id: str) -> dict[str, Any]:
         )
         referrals = {r["status"]: r["n"] for r in cur.fetchall()}
         cur.execute(
-            """SELECT s.id, s.person_name, s.village, s.severity, s.grade, s.created_at FROM eye_screenings s
+            """SELECT s.id, s.patient_id, s.person_name, s.village, s.severity, s.grade, s.created_at FROM eye_screenings s
                WHERE s.worker_id = %s AND s.severity IN ('high','moderate')
                  AND NOT EXISTS (SELECT 1 FROM eye_referrals r WHERE r.screening_id = s.id AND r.status IN ('seen','closed'))
                ORDER BY CASE s.severity WHEN 'high' THEN 0 ELSE 1 END, s.created_at DESC LIMIT 10""",
@@ -1204,6 +1248,7 @@ def dashboard(worker_id: str) -> dict[str, Any]:
     total = sum(by_sev.values())
     return _jsonable({
         "total": total,
+        "patients": patient_count,
         "by_severity": {k: by_sev.get(k, 0) for k in SEVERITY_ORDER},
         "villages": villages,
         "referrals": referrals,
