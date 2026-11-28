@@ -32,3 +32,6 @@ frontend.log
 sam2.1_b.pt
 __pycache__/
 *.pyc
+
+# Local backend env
+backend/.env

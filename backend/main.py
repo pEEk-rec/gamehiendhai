@@ -13,6 +13,7 @@ logging.basicConfig(
 
 from app.api.endpoints import router, start_follow_up_scheduler
 from app.api.asha_endpoints import router as asha_router
+from app.api.demo_endpoints import router as demo_router
 from app.services import postgres_service as db
 
 app = FastAPI(
@@ -46,6 +47,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 app.include_router(router, prefix="/api")
 app.include_router(asha_router, prefix="/api")
+app.include_router(demo_router, prefix="/api")
 
 
 @app.on_event("startup")
