@@ -73,12 +73,6 @@ export const NODE_CATALOGUE: NodeCatalogueCategory[] = [
         description: 'Triggered when a patient prescription is about to expire',
         params: {},
       },
-      {
-        nodeType: 'blood_gathering_trigger',
-        label: 'Blood Gathering Trigger',
-        description: 'Triggered when blood donor outreach should begin',
-        params: {},
-      },
     ],
   },
   {
@@ -132,18 +126,6 @@ export const NODE_CATALOGUE: NodeCatalogueCategory[] = [
         label: 'Assign to Staff',
         description: 'Assign the patient to a staff member for follow-up',
         params: { staff_id: '', task_type: 'follow_up', due_date: '' },
-      },
-      {
-        nodeType: 'start_blood_campaign',
-        label: 'Start Blood Campaign',
-        description: 'Start blood donor campaign using uploaded donor and NGO data',
-        params: {
-          blood_type: 'O+',
-          recipient_name: '',
-          patient_location: '',
-          reason: '',
-          batch_size: '3',
-        },
       },
     ],
   },
