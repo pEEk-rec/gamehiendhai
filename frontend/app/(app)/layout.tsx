@@ -13,15 +13,14 @@ export default function AppLayout({
 }) {
   const { isLoading, isAuthenticated, user } = useLocalAuth();
   const router = useRouter();
-  const isNgoUser = user?.role === "ngo" || user?.role === "asha";
+  const isAshaUser = user?.role === "asha";
 
-  // NGO and ASHA accounts have their own portals and no doctor privileges.
+  // ASHA accounts have their own portal and no doctor privileges.
   useEffect(() => {
-    if (user?.role === "ngo") router.replace("/ngo/dashboard");
-    if (user?.role === "asha") router.replace("/asha");
-  }, [user?.role, router]);
+    if (isAshaUser) router.replace("/asha");
+  }, [isAshaUser, router]);
 
-  if (isLoading || isNgoUser) {
+  if (isLoading || isAshaUser) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-sm text-muted-foreground">Loading…</div>

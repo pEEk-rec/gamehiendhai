@@ -22,3 +22,4 @@ bin-release/
 # Pterygium ML (training env + downloaded datasets)
 ml/.venv/
 ml/data/
+ml/*.log

@@ -3,9 +3,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-export type AppRole = "doctor" | "patient" | "ngo" | "asha";
-// Roles served by the shared /api/auth/* endpoints; NGOs use /api/ngo/auth/*, ASHA workers /api/asha/auth/*.
-type DoctorPatientRole = Exclude<AppRole, "ngo" | "asha">;
+export type AppRole = "doctor" | "patient" | "asha";
+// Roles served by the shared /api/auth/* endpoints; ASHA workers use /api/asha/auth/*.
+type DoctorPatientRole = Exclude<AppRole, "asha">;
 
 type AuthUser = {
   sub: string;
@@ -18,9 +18,6 @@ type AuthUser = {
   account_id?: string;
   doctor_id?: string;
   patient_id?: string;
-  ngo_id?: string;
-  ngo_name?: string;
-  ngo_member_role?: "admin" | "staff";
   worker_id?: string;
   village?: string | null;
   district?: string | null;
@@ -56,7 +53,7 @@ type AuthContextValue = {
     otp_code: string;
   }) => Promise<AuthSession>;
   sendOtpCode: (input: { role: DoctorPatientRole; email: string; purpose: "login" | "register" }) => Promise<void>;
-  /** Store a session issued by another auth endpoint (the NGO or ASHA portal). */
+  /** Store a session issued by another auth endpoint (the ASHA portal). */
   startSession: (session: AuthSession) => void;
 };
 
@@ -72,9 +69,6 @@ function nextAuthRoute(options?: LoginRedirectOptions) {
 
   if (returnTo.startsWith("/asha")) {
     return isSignup ? "/asha-signUp" : "/asha-signIn";
-  }
-  if (returnTo.startsWith("/ngo")) {
-    return isSignup ? "/ngo-signUp" : "/ngo-signIn";
   }
   if (isPatient) {
     return isSignup ? "/patient-signUp" : "/patient-signIn";
@@ -168,13 +162,6 @@ export function LocalAuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const logout = useCallback((options?: { logoutParams?: { returnTo?: string } }) => {
-    if (session?.user.role === "ngo" && session.token) {
-      // Revoke the server-side NGO session; local sign-out proceeds regardless.
-      fetch(`${API_URL}/api/ngo/auth/logout`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${session.token}` },
-      }).catch(() => undefined);
-    }
     if (session?.user.role === "asha" && session.token) {
       fetch(`${API_URL}/api/asha/auth/logout`, {
         method: "POST",

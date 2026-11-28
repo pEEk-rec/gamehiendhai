@@ -22,7 +22,7 @@ export default function AshaLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (access === "signin") router.replace("/asha-signIn");
-    if (access === "forbidden") router.replace(user?.role === "patient" ? "/patient" : user?.role === "ngo" ? "/ngo/dashboard" : "/dashboard");
+    if (access === "forbidden") router.replace(user?.role === "patient" ? "/patient" : "/dashboard");
   }, [access, router, user?.role]);
 
   if (access !== "allow") {
