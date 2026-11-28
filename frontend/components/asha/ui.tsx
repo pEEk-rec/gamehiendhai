@@ -3,6 +3,7 @@
 import { AlertTriangle, CheckCircle2, Info, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EyeDoctor, Screening, Severity } from "@/services/asha-api";
+import { EyeMarkers, GuidanceCard, PipelineSteps } from "@/components/asha/result";
 
 export const inputClass =
   "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary aria-invalid:border-destructive";
@@ -107,7 +108,6 @@ export function DoctorCard({ doctor, action }: { doctor: EyeDoctor; action?: Rea
 
 /** Full screening report, shared by the ASHA portal and the doctor's referral inbox. */
 export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.ReactNode }) {
-  const img = s.images || { photo: null, segmentation: null, heatmap: null };
   const ir = s.image_result || ({} as Screening["image_result"]);
   const grading = ir.grading;
   const risk = s.risk_result;
@@ -122,6 +122,17 @@ export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.Re
         </div>
         <p className="mt-1 text-sm text-foreground">{s.recommendation}</p>
       </div>
+
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Card title="AI findings on the eye">
+          {s.images?.photo ? <EyeMarkers s={s} /> : <p className="text-sm text-muted-foreground">No photo stored.</p>}
+        </Card>
+        <Card title="AI pipeline">
+          <PipelineSteps steps={s.pipeline || []} />
+        </Card>
+      </div>
+
+      {s.guidance && <GuidanceCard g={s.guidance} />}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card title="Person" className="lg:col-span-1">
@@ -164,26 +175,6 @@ export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.Re
           </div>
         </Card>
       </div>
-
-      {(img.photo || img.segmentation || img.heatmap) && (
-        <Card title="Photos">
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              [img.photo, "Original photo"],
-              [img.segmentation, "Cornea (green), pupil (blue), growth (red), tip of growth (yellow)"],
-              [img.heatmap, "Where the model looked (red = most important)"],
-            ].map(([src, cap]) =>
-              src ? (
-                <figure key={cap} className="space-y-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt={cap ?? ""} className="w-full rounded-lg border border-border" />
-                  <figcaption className="text-[11px] text-muted-foreground">{cap}</figcaption>
-                </figure>
-              ) : null,
-            )}
-          </div>
-        </Card>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Why this result">
