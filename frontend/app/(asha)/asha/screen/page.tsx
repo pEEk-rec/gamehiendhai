@@ -357,6 +357,7 @@ function NewScreening() {
             {cameraOpen ? (
               <CameraCapture
                 eye={eye}
+                token={token || ""}
                 onCapture={(file) => { setPhoto(file); setCameraOpen(false); }}
                 onClose={() => setCameraOpen(false)}
               />

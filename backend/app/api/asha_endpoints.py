@@ -152,6 +152,16 @@ async def asha_models(worker=Depends(require_asha)):
     return await run_in_threadpool(svc.models_status)
 
 
+@router.post("/asha/preview")
+async def preview_frame(image: UploadFile = File(...), worker=Depends(require_asha)):
+    """Live check of a camera frame while the worker aims; nothing is saved."""
+    data = await image.read()
+    try:
+        return await run_in_threadpool(svc.preview_frame, data)
+    except AshaError as exc:
+        return _err(exc)
+
+
 @router.post("/asha/screenings", status_code=201)
 async def create_screening(
     image: UploadFile = File(...),

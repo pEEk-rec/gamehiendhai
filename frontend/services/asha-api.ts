@@ -295,6 +295,28 @@ export function createScreening(token: string, image: File, payload: Record<stri
   return request<Screening>("/asha/screenings", { method: "POST", body: fd }, token);
 }
 
+export type FramePreview = {
+  available: boolean;
+  ready: boolean;
+  cornea_found: boolean | null;
+  pterygium_probability: number | null;
+  threshold?: number;
+  suspected: boolean | null;
+  top_class?: string;
+  grade: number | null;
+  encroachment_mm: number | null;
+  cornea_box: [number, number, number, number] | null;
+  pterygium_box: [number, number, number, number] | null;
+  quality: { status: "ok" | "warn" | "fail"; issues: { check: string; level: string; message: string }[]; brightness: number; sharpness: number };
+};
+
+// Live check of one camera frame (not saved).
+export function previewFrame(token: string, frame: Blob, signal?: AbortSignal) {
+  const fd = new FormData();
+  fd.append("image", frame, "frame.jpg");
+  return request<FramePreview>("/asha/preview", { method: "POST", body: fd, signal }, token);
+}
+
 export const referScreening = (token: string, id: string, doctorId?: string) =>
   request<Referral & { doctor: EyeDoctor }>(`/asha/screenings/${id}/refer`, json({ doctor_id: doctorId || null }), token);
 

@@ -479,6 +479,73 @@ def analyze_image(img: Image.Image) -> dict[str, Any]:
     return out
 
 
+PREVIEW_MAX_SIDE = 640
+
+
+def _box(mask: np.ndarray) -> list[float] | None:
+    """Bounding box [x0, y0, x1, y1] of a mask, as fractions of the frame."""
+    ys, xs = np.nonzero(mask)
+    if len(xs) == 0:
+        return None
+    h, w = mask.shape
+    return [round(xs.min() / w, 4), round(ys.min() / h, 4), round((xs.max() + 1) / w, 4), round((ys.max() + 1) / h, 4)]
+
+
+def preview_frame(image_bytes: bytes) -> dict[str, Any]:
+    """Fast check of one live camera frame, run while the ASHA worker aims the camera.
+
+    Same quality checks and models as a full screening, minus the occlusion heatmap
+    (49 extra classifier passes), so a frame takes well under a second on CPU.
+    Nothing is stored.
+    """
+    if not image_bytes:
+        raise AshaError(422, "validation_error", "A camera frame is required")
+    if len(image_bytes) > MAX_IMAGE_BYTES:
+        raise AshaError(413, "too_large", "Frame is larger than 12 MB")
+    try:
+        img = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+    except Exception as exc:
+        raise AshaError(422, "bad_image", "Could not read the camera frame") from exc
+
+    quality = image_quality(img)  # resolution is judged on the frame as sent
+    img = ImageOps.contain(img, (PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE))
+    out: dict[str, Any] = {"available": False, "cornea_found": None, "pterygium_probability": None,
+                           "suspected": None, "grade": None, "encroachment_mm": None,
+                           "cornea_box": None, "pterygium_box": None}
+    models = image_models()
+    if models:
+        meta = models["meta"]
+        mean, std = meta["mean"], meta["std"]
+        out["available"] = True
+        if "classifier" in models:
+            cw, ch = meta["classifier"]["input"]
+            probs = _softmax(models["classifier"].run(None, {"image": _to_input(img, cw, ch, mean, std)})[0][0])
+            classes = meta["classifier"]["classes"]
+            p = calibrate(float(probs[classes.index("pterygium")]), meta["classifier"].get("calibration"))
+            thr = float(meta["classifier"].get("metrics", {}).get("chosen_threshold", 0.5))
+            out.update(pterygium_probability=round(p, 4), threshold=thr, suspected=p >= thr,
+                       top_class=classes[int(np.argmax(probs))])
+        if "segmenter" in models:
+            sw, sh = meta["segmenter"]["input"]
+            labels = models["segmenter"].run(None, {"image": _to_input(img, sw, sh, mean, std)})[0][0].argmax(0)
+            g = grade_from_label_map(labels.astype(np.uint8))
+            out["cornea_found"] = g["cornea_found"]
+            out["cornea_box"] = _box((labels == 1) | (labels == 3))
+            if g["pterygium_found"]:
+                out["pterygium_box"] = _box(labels == 2)
+                out["grade"], out["encroachment_mm"] = g["grade"], g["encroachment_mm"]
+                if out["suspected"] is False and out["pterygium_probability"] is not None:
+                    out["suspected"] = out["pterygium_probability"] >= 0.5 * out.get("threshold", 0.5)
+            if not g["cornea_found"]:
+                quality["issues"].append({"check": "eye_found", "level": "fail",
+                                          "message": "Eye not found. Fill the frame with one open eye, looking straight ahead."})
+    fails = [i for i in quality["issues"] if i["level"] == "fail"]
+    out["quality"] = {"status": "fail" if fails else "warn" if quality["issues"] else "ok",
+                      "issues": quality["issues"], "brightness": quality["brightness"], "sharpness": quality["sharpness"]}
+    out["ready"] = not fails
+    return out
+
+
 def calibrate(raw: float, cal: dict[str, Any] | None) -> float:
     """Platt-scaled probability (see ml/calibrate_threshold.py); raw score if not calibrated."""
     if not cal:
