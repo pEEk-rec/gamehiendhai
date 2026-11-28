@@ -1,15 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
-  ArrowRight,
   Check,
   Copy,
   Database,
-  Droplets,
   Eye,
   Loader2,
   Mail,
@@ -288,12 +285,6 @@ export default function OutbreakWatchPage() {
   }
 
   const hasData = !!summary && summary.trend && Object.values(summary.trend).some((series) => series.some((v) => v > 0));
-  const p = summary?.platelets;
-  const plateletHref = `/blood-requests?${new URLSearchParams({
-    component: "platelets",
-    urgency: "planned",
-    reason: "Expected rise in dengue cases (Outbreak Watch)",
-  }).toString()}`;
 
   return (
     <div className="space-y-6">
@@ -390,7 +381,7 @@ export default function OutbreakWatchPage() {
           <HowItWorks />
         </div>
       ) : (
-        summary && p && (
+        summary && (
           <>
             {summary.demo_reports > 0 && (
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/40 px-4 py-2.5 text-sm">
@@ -421,7 +412,7 @@ export default function OutbreakWatchPage() {
             )}
 
             {/* KPIs */}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               <Kpi
                 label="Areas flagged"
                 icon={Siren}
@@ -451,12 +442,6 @@ export default function OutbreakWatchPage() {
                 icon={PhoneCall}
                 value={summary.calls_analysed_30d}
                 hint="Last 30 days · patient replies only"
-              />
-              <Kpi
-                label="Platelet units, next week"
-                icon={Droplets}
-                value={`~${p.projected_units}`}
-                hint={`For about ${p.projected_cases_next_week} dengue-like cases expected`}
               />
             </div>
 
@@ -524,68 +509,19 @@ export default function OutbreakWatchPage() {
               </div>
             </section>
 
-            {/* Trend + platelets */}
-            <div className="grid gap-6 lg:grid-cols-5">
-              <section className="rounded-xl border border-border bg-card p-5 lg:col-span-3">
-                <h2 className="text-sm font-semibold">Daily reports, last 5 weeks</h2>
-                <p className="mb-4 text-xs text-muted-foreground">
-                  All areas combined. The shaded week is compared with the four before it. Tap a syndrome to show or hide it.
-                </p>
-                <TrendChart
-                  days={summary.days}
-                  trend={summary.trend}
-                  windowDays={summary.window_days}
-                  highlight={filter === "all" ? null : filter}
-                />
-              </section>
-
-              <section className="flex flex-col rounded-xl border border-border bg-card p-5 lg:col-span-2">
-                <div className="flex items-center gap-2">
-                  <Droplets className="size-4" style={{ color: SYNDROME_COLORS.dengue_like }} aria-hidden />
-                  <h2 className="text-sm font-semibold">Platelet demand forecast</h2>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Dengue lowers platelets. A dengue rise today means platelet requests next week.
-                </p>
-
-                <div className="mt-5 grid grid-cols-3 gap-3 text-center">
-                  {[
-                    { label: "Last week", value: p.dengue_cases_last_week },
-                    { label: "This week", value: p.dengue_cases_this_week },
-                    { label: "Next week", value: `~${p.projected_cases_next_week}`, strong: true },
-                  ].map((c) => (
-                    <div key={c.label} className={cn("rounded-lg border px-2 py-3", c.strong ? "border-foreground/20 bg-background" : "border-border")}>
-                      <p className="text-xl font-semibold tabular-nums">{c.value}</p>
-                      <p className="text-[11px] text-muted-foreground">{c.label}</p>
-                    </div>
-                  ))}
-                </div>
-                <p className="mt-2 text-center text-[11px] text-muted-foreground">Dengue-like cases, all areas</p>
-
-                <div className="mt-5 rounded-lg bg-background p-4">
-                  <p className="text-sm">
-                    Have <span className="font-semibold">~{p.projected_units} platelet unit{p.projected_units === 1 ? "" : "s"}</span> ready
-                    for next week.
-                  </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {p.eligible_donors > 0
-                      ? `${p.eligible_donors} donor${p.eligible_donors === 1 ? " is" : "s are"} in your network and past their cooldown.`
-                      : "No eligible donors in your network yet."}
-                  </p>
-                </div>
-
-                <Link
-                  href={plateletHref}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 rounded-lg bg-foreground px-3 py-2.5 text-sm font-medium text-background transition-opacity hover:opacity-85"
-                >
-                  Line up platelet donors now <ArrowRight className="size-3.5" />
-                </Link>
-                <p className="mt-auto pt-4 text-[11px] leading-relaxed text-muted-foreground">
-                  Planning estimate, not a prediction. Assumes {Math.round(p.need_share * 100)}% of dengue-like cases need{" "}
-                  {p.units_per_episode} single-donor platelet unit, and next week grows at this week&apos;s rate (capped at 2×).
-                </p>
-              </section>
-            </div>
+            {/* Trend */}
+            <section className="rounded-xl border border-border bg-card p-5">
+              <h2 className="text-sm font-semibold">Daily reports, last 5 weeks</h2>
+              <p className="mb-4 text-xs text-muted-foreground">
+                All areas combined. The shaded week is compared with the four before it. Tap a syndrome to show or hide it.
+              </p>
+              <TrendChart
+                days={summary.days}
+                trend={summary.trend}
+                windowDays={summary.window_days}
+                highlight={filter === "all" ? null : filter}
+              />
+            </section>
 
             {/* Symptoms + method */}
             <div className="grid gap-6 lg:grid-cols-5">
