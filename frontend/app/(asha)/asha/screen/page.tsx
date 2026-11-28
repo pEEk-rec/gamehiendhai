@@ -1,32 +1,49 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Camera, Loader2, MapPin } from "lucide-react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Camera, Check, MapPin, Search, UserPlus, X } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
-import { AshaApiError, createScreening } from "@/services/asha-api";
-import { Card, ErrorBanner, GRADE_TEXT, inputClass } from "@/components/asha/ui";
+import { AshaApiError, createScreening, getPatient, listPatients, type Patient, type PatientListItem } from "@/services/asha-api";
+import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, inputClass } from "@/components/asha/ui";
+import { PatientFields, emptyPatient, toPatientInput, validatePatient } from "@/components/asha/patient-form";
+import { PipelineProgress, PIPELINE_PREVIEW } from "@/components/asha/result";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["Person", "Sun exposure", "Eye check", "Photo"];
-const OCCUPATIONS = ["Farmer / agricultural labourer", "Fisherman", "Construction / outdoor labourer", "Street vendor", "Driver", "Homemaker", "Other"];
+const STEPS = ["Patient", "Sun exposure", "Eye check", "Photo"];
 
 type YesNo = "" | "yes" | "no";
 
-export default function NewScreening() {
+const OUTDOOR = /(Farmer|Fisherman|Construction|vendor|Driver)/i;
+
+export default function NewScreeningPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-muted-foreground">Loading...</p>}>
+      <NewScreening />
+    </Suspense>
+  );
+}
+
+function NewScreening() {
   const { token, user, logout } = useLocalAuth();
   const router = useRouter();
+  const params = useSearchParams();
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
 
-  const [p, setP] = useState({
-    person_name: "", person_phone: "", age: "", sex: "", village: user?.village || "", occupation: "", eye: "right",
-  });
+  const [mode, setMode] = useState<"existing" | "new">("existing");
+  const [selected, setSelected] = useState<Patient | null>(null);
+  const [query, setQuery] = useState("");
+  const [matches, setMatches] = useState<PatientListItem[] | null>(null);
+  const [newPatient, setNewPatient] = useState(() => emptyPatient(user?.village || ""));
+  const [eye, setEye] = useState(params.get("eye") === "left" ? "left" : "right");
+
   const [a, setA] = useState({
     region_type: "", outdoor_work: "" as YesNo, outdoor_years: "", outdoor_hours_day: "", uses_sun_protection: "" as YesNo,
     can_read_write: "" as YesNo, smoker: "" as YesNo, kitchen_smoke: "" as YesNo, height_cm: "", weight_kg: "",
@@ -37,15 +54,66 @@ export default function NewScreening() {
   const preview = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo]);
   useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
-  // Sensible defaults from the occupation; the ASHA worker can still change them.
-  const setOccupation = (occupation: string) => {
-    setP((x) => ({ ...x, occupation }));
+  // Sensible questionnaire defaults from the occupation; the ASHA worker can still change them.
+  const applyOccupation = (occupation: string | null | undefined) => {
+    if (!occupation) return;
     setA((x) => ({
       ...x,
       region_type: occupation.startsWith("Fisherman") && !x.region_type ? "coastal" : x.region_type,
-      outdoor_work: /(Farmer|Fisherman|Construction|vendor|Driver)/i.test(occupation) && !x.outdoor_work ? "yes" : x.outdoor_work,
+      outdoor_work: OUTDOOR.test(occupation) && !x.outdoor_work ? "yes" : x.outdoor_work,
     }));
   };
+
+  const choose = (pt: Patient) => {
+    setSelected(pt);
+    applyOccupation(pt.occupation);
+  };
+
+  // Preselect the patient from ?patient=<id> (e.g. "New screening" on a patient profile).
+  const preselect = params.get("patient");
+  useEffect(() => {
+    if (!preselect) return;
+    let cancelled = false;
+    getPatient(token || "", preselect)
+      .then((pt) => {
+        if (cancelled) return;
+        setSelected(pt);
+        if (pt.occupation) {
+          setA((x) => ({
+            ...x,
+            region_type: pt.occupation!.startsWith("Fisherman") && !x.region_type ? "coastal" : x.region_type,
+            outdoor_work: OUTDOOR.test(pt.occupation!) && !x.outdoor_work ? "yes" : x.outdoor_work,
+          }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [preselect, token]);
+
+  useEffect(() => {
+    if (selected || mode !== "existing") return;
+    let cancelled = false;
+    const t = setTimeout(() => {
+      listPatients(token || "", { q: query.trim() })
+        .then((r) => !cancelled && setMatches(r.slice(0, 8)))
+        .catch((err) => {
+          if (!cancelled && err instanceof AshaApiError && err.status === 401) logout({ logoutParams: { returnTo: "/asha-signIn" } });
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [query, selected, mode, token, logout]);
+
+  // Animate the pipeline while the server analyses the photo.
+  useEffect(() => {
+    if (!submitting) return;
+    const t = setInterval(() => setProgress((n) => Math.min(PIPELINE_PREVIEW.length - 1, n + 1)), 650);
+    return () => clearInterval(t);
+  }, [submitting]);
 
   const getGps = () => {
     if (!navigator.geolocation) return;
@@ -57,33 +125,46 @@ export default function NewScreening() {
     );
   };
 
-  const validateStep = (s: number) => {
-    const fe: Record<string, string> = {};
-    if (s === 0) {
-      if (!p.person_name.trim()) fe.person_name = "Required";
-      if (!p.age || Number(p.age) < 5 || Number(p.age) > 110) fe.age = "Enter age 5-110";
-      if (!p.sex) fe.sex = "Select";
-      if (p.person_phone && p.person_phone.replace(/\D/g, "").length < 10) fe.person_phone = "10-digit mobile";
+  const validateStep = (st: number) => {
+    let fe: Record<string, string> = {};
+    if (st === 0) {
+      if (selected) fe = {};
+      else if (mode === "new") fe = validatePatient(newPatient);
+      else fe = { patient: "Choose a registered patient, or register a new one" };
     }
-    if (s === 1 && !a.region_type) fe.region_type = "Select the area type";
-    if (s === 3 && !photo) fe.photo = "Take or upload a photo of the eye";
+    if (st === 1 && !a.region_type) fe.region_type = "Select the area type";
+    if (st === 3 && !photo) fe.photo = "Take or upload a photo of the eye";
     setFieldErrors(fe);
     return Object.keys(fe).length === 0;
   };
 
-  const next = () => { if (validateStep(step)) setStep((x) => Math.min(STEPS.length - 1, x + 1)); };
+  const next = () => {
+    if (!validateStep(step)) return;
+    if (step === 0 && !selected && mode === "new") applyOccupation(newPatient.occupation);
+    setStep((x) => Math.min(STEPS.length - 1, x + 1));
+  };
 
   const submit = async () => {
     if (!validateStep(3) || !photo) return;
     setSubmitting(true);
+    setProgress(0);
     setError(null);
     try {
+      const np = toPatientInput(newPatient);
+      const person = selected
+        ? { patient_id: selected.id, age: selected.age, sex: selected.sex, occupation: selected.occupation }
+        : {
+            person_name: np.name, person_phone: np.phone, age: np.age, sex: np.sex, village: np.village,
+            occupation: np.occupation, latitude: np.latitude, longitude: np.longitude,
+          };
       const payload = {
-        ...p,
+        ...person,
+        eye,
         ...(coords || {}),
-        answers: { ...a, age: p.age, sex: p.sex, occupation: p.occupation },
+        answers: { ...a, age: person.age, sex: person.sex, occupation: person.occupation },
       };
       const result = await createScreening(token || "", photo, payload);
+      setProgress(PIPELINE_PREVIEW.length);
       router.push(`/asha/screenings/${result.id}?new=1`);
     } catch (err) {
       if (err instanceof AshaApiError) {
@@ -103,11 +184,11 @@ export default function NewScreening() {
       </div>
 
       <ol className="grid grid-cols-4 gap-2">
-        {STEPS.map((s, i) => (
-          <li key={s}>
+        {STEPS.map((label, i) => (
+          <li key={label}>
             <button type="button" onClick={() => i < step && setStep(i)} className="w-full text-left">
               <div className={cn("h-1.5 rounded-full", i <= step ? "bg-primary" : "bg-muted")} />
-              <span className={cn("mt-1 block text-[11px]", i === step ? "font-medium" : "text-muted-foreground")}>{i + 1}. {s}</span>
+              <span className={cn("mt-1 block text-[11px]", i === step ? "font-medium" : "text-muted-foreground")}>{i + 1}. {label}</span>
             </button>
           </li>
         ))}
@@ -117,35 +198,74 @@ export default function NewScreening() {
 
       {step === 0 && (
         <Card>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Full name *" error={fieldErrors.person_name} className="sm:col-span-2">
-              <input className={inputClass} value={p.person_name} onChange={(e) => setP({ ...p, person_name: e.target.value })} aria-invalid={!!fieldErrors.person_name} />
-            </Field>
-            <Field label="Age *" error={fieldErrors.age}>
-              <input className={inputClass} inputMode="numeric" value={p.age} onChange={(e) => setP({ ...p, age: e.target.value.replace(/\D/g, "") })} aria-invalid={!!fieldErrors.age} />
-            </Field>
-            <Field label="Sex *" error={fieldErrors.sex}>
-              <Choice value={p.sex} onChange={(v) => setP({ ...p, sex: v })} options={[["male", "Male"], ["female", "Female"]]} />
-            </Field>
-            <Field label="Mobile (to track repeat visits)" error={fieldErrors.person_phone}>
-              <input className={inputClass} inputMode="tel" value={p.person_phone} onChange={(e) => setP({ ...p, person_phone: e.target.value })} aria-invalid={!!fieldErrors.person_phone} />
-            </Field>
-            <Field label="Village / area">
-              <input className={inputClass} value={p.village} onChange={(e) => setP({ ...p, village: e.target.value })} />
-            </Field>
-            <Field label="Main work" className="sm:col-span-2">
-              <select className={inputClass} value={p.occupation} onChange={(e) => setOccupation(e.target.value)}>
-                <option value="">Select...</option>
-                {OCCUPATIONS.map((o) => <option key={o}>{o}</option>)}
-              </select>
-            </Field>
+          {selected ? (
+            <div className="flex items-center justify-between gap-3 rounded-lg border border-primary/40 bg-background p-3">
+              <div>
+                <p className="text-sm font-medium">{selected.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {selected.age ?? "-"}y &middot; {selected.sex || "-"} &middot; {selected.village || "-"} &middot; {selected.occupation || "-"}
+                </p>
+              </div>
+              {!preselect && (
+                <button type="button" onClick={() => setSelected(null)} className="inline-flex items-center gap-1 text-xs underline">
+                  <X className="size-3" />Change
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <button type="button" onClick={() => setMode("existing")} aria-pressed={mode === "existing"}
+                  className={cn("flex-1 rounded-lg border px-3 py-2 text-sm", mode === "existing" ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
+                  <Search className="mr-1.5 inline size-4" />Registered patient
+                </button>
+                <button type="button" onClick={() => setMode("new")} aria-pressed={mode === "new"}
+                  className={cn("flex-1 rounded-lg border px-3 py-2 text-sm", mode === "new" ? "border-primary bg-primary text-primary-foreground" : "border-border")}>
+                  <UserPlus className="mr-1.5 inline size-4" />New patient
+                </button>
+              </div>
+              {mode === "existing" ? (
+                <>
+                  <input className={inputClass} placeholder="Search your patients by name, village or phone" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus />
+                  {fieldErrors.patient && <p className="text-xs text-destructive">{fieldErrors.patient}</p>}
+                  {!matches ? (
+                    <p className="text-sm text-muted-foreground">Loading...</p>
+                  ) : matches.length === 0 ? (
+                    <p className="text-sm text-muted-foreground">No registered patients found. Use &quot;New patient&quot;.</p>
+                  ) : (
+                    <ul className="divide-y divide-border rounded-lg border border-border">
+                      {matches.map((m) => (
+                        <li key={m.id}>
+                          <button type="button" onClick={() => choose(m)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left hover:bg-accent/40">
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium">{m.name}</p>
+                              <p className="truncate text-xs text-muted-foreground">{m.age ?? "-"}y &middot; {m.village || "-"} &middot; {m.screening_count} screening(s)</p>
+                            </div>
+                            {m.last_severity && <SeverityBadge severity={m.last_severity} short />}
+                            <Check className="size-4 text-muted-foreground" />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : (
+                <>
+                  <PatientFields value={newPatient} onChange={setNewPatient} errors={fieldErrors} showNotes={false} />
+                  <p className="text-xs text-muted-foreground">They will be added to your patient list.</p>
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
             <Field label="Which eye are you photographing?">
-              <Choice value={p.eye} onChange={(v) => setP({ ...p, eye: v })} options={[["right", "Right eye"], ["left", "Left eye"]]} />
+              <Choice value={eye} onChange={setEye} options={[["right", "Right eye"], ["left", "Left eye"]]} />
             </Field>
-            <Field label="Location (finds the nearest eye doctor)">
+            <Field label="Where is the screening happening?">
               <button type="button" onClick={getGps} className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 text-sm">
                 <MapPin className="size-4" />
-                {coords ? `GPS set (${coords.latitude.toFixed(3)}, ${coords.longitude.toFixed(3)})` : locating ? "Getting GPS..." : "Use GPS"}
+                {coords ? `GPS set (${coords.latitude.toFixed(3)}, ${coords.longitude.toFixed(3)})` : locating ? "Getting GPS..." : "Use GPS (optional)"}
               </button>
             </Field>
           </div>
@@ -239,7 +359,7 @@ export default function NewScreening() {
               ) : (
                 <>
                   <Camera className="size-8 text-muted-foreground" />
-                  <span>Tap to take a photo of the {p.eye} eye</span>
+                  <span>Tap to take a photo of the {eye} eye</span>
                 </>
               )}
               <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
@@ -258,11 +378,20 @@ export default function NewScreening() {
           <button type="button" onClick={next} className="rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Next</button>
         ) : (
           <button type="button" onClick={submit} disabled={submitting} className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60">
-            {submitting && <Loader2 className="size-4 animate-spin" />}
             {submitting ? "Analysing..." : "Analyse & create report"}
           </button>
         )}
       </div>
+
+      {submitting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 px-4 backdrop-blur-sm" role="status" aria-live="polite">
+          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg">
+            <p className="mb-1 text-lg font-semibold">Analysing the {eye} eye</p>
+            <p className="mb-4 text-xs text-muted-foreground">The AI pipeline is running. This takes a few seconds.</p>
+            <PipelineProgress active={progress} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
