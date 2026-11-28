@@ -1,15 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocalAuth } from "@/lib/local-auth";
 import { ashaLogin } from "@/services/asha-api";
 import { Button } from "@/components/ui/button";
 
 export default function AshaSignIn() {
-  const { startSession, isLoading } = useLocalAuth();
+  const { startSession, isLoading, user, token } = useLocalAuth();
   const router = useRouter();
+
+  // Already signed in as an ASHA worker: skip the form. replace() keeps this
+  // page out of history, so Back from the portal returns to the home page.
+  const signedInAsAsha = !isLoading && !!token && user?.role === "asha";
+  useEffect(() => {
+    if (signedInAsAsha) router.replace("/asha");
+  }, [signedInAsAsha, router]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -21,7 +28,7 @@ export default function AshaSignIn() {
     setError(null);
     try {
       startSession(await ashaLogin(email, password));
-      router.push("/asha");
+      router.replace("/asha");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {
