@@ -2,12 +2,13 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Camera, Check, MapPin, Search, UserPlus, X } from "lucide-react";
+import { Camera, Check, MapPin, Search, Smartphone, Upload, UserPlus, X } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
 import { AshaApiError, createScreening, getPatient, listPatients, type Patient, type PatientListItem } from "@/services/asha-api";
 import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, inputClass } from "@/components/asha/ui";
 import { PatientFields, emptyPatient, toPatientInput, validatePatient } from "@/components/asha/patient-form";
 import { PipelineProgress, PIPELINE_PREVIEW } from "@/components/asha/result";
+import { CameraCapture } from "@/components/asha/camera-capture";
 import { cn } from "@/lib/utils";
 
 const STEPS = ["Patient", "Sun exposure", "Eye check", "Photo"];
@@ -36,6 +37,7 @@ function NewScreening() {
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
   const [photo, setPhoto] = useState<File | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
 
   const [mode, setMode] = useState<"existing" | "new">("existing");
   const [selected, setSelected] = useState<Patient | null>(null);
@@ -352,20 +354,39 @@ function NewScreening() {
               <li>Ask the person to look straight ahead and open the eye wide.</li>
               <li>Fill the frame with one eye, from about 10-15 cm. Tap the screen to focus.</li>
             </ul>
-            <label className={cn("flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-sm", fieldErrors.photo ? "border-destructive" : "border-border")}>
-              {preview ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={preview} alt="Eye photo preview" className="max-h-72 rounded-lg" />
-              ) : (
-                <>
-                  <Camera className="size-8 text-muted-foreground" />
-                  <span>Tap to take a photo of the {eye} eye</span>
-                </>
-              )}
-              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
-            </label>
+            {cameraOpen ? (
+              <CameraCapture
+                eye={eye}
+                onCapture={(file) => { setPhoto(file); setCameraOpen(false); }}
+                onClose={() => setCameraOpen(false)}
+              />
+            ) : (
+              <>
+                <div className={cn("flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-sm", fieldErrors.photo ? "border-destructive" : "border-border")}>
+                  {preview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={preview} alt="Eye photo preview" className="max-h-72 rounded-lg" />
+                  ) : (
+                    <>
+                      <Camera className="size-8 text-muted-foreground" />
+                      <span>Take a photo of the {eye} eye</span>
+                    </>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <button type="button" onClick={() => setCameraOpen(true)} className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground">
+                    <Smartphone className="size-4" /> {photo ? "Retake with camera" : "Take photo with camera"}
+                  </button>
+                  <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm">
+                    <Upload className="size-4" /> {photo ? "Upload a different photo" : "Upload a photo"}
+                    <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+                  </label>
+                </div>
+                <p className="text-xs text-muted-foreground">On a Mac, a connected iPhone works as the camera: it is picked automatically, and the photo goes straight into this screening.</p>
+              </>
+            )}
             {fieldErrors.photo && <p className="text-xs text-destructive">{fieldErrors.photo}</p>}
-            {photo && <p className="text-xs text-muted-foreground">{photo.name} &middot; {(photo.size / 1024).toFixed(0)} KB &middot; tap the photo to retake</p>}
+            {photo && !cameraOpen && <p className="text-xs text-muted-foreground">{photo.name} &middot; {(photo.size / 1024).toFixed(0)} KB</p>}
           </div>
         </Card>
       )}
