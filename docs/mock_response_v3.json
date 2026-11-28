@@ -1,0 +1,62 @@
+{
+  "_comment": "Mock responses for the v3 contract (docs/contracts.md). Only new/changed fields are shown next to a few unchanged ones; images are omitted. Numbers are illustrative.",
+  "examples": {
+    "validated_refer": {
+      "ok": true, "retake": false,
+      "quality": {"status": "ok", "issues": []},
+      "verdict": {"code": "pterygium", "label": "Pterygium detected", "confidence": 0.93, "note": "The model is confident a pterygium is present."},
+      "pterygium_probability": 0.93,
+      "grading": {"grade": 2, "encroachment_mm": 3.4, "fraction_to_pupil": 0.56, "side": "left of image", "refer": true, "referable_mm": 2.5},
+      "deployment_mode": "validated",
+      "deployment_notice": null,
+      "trust": {"passed": true, "reasons": [], "ood_score": -3.9, "ood_threshold": -1.85, "provisional": true},
+      "eye_crop": {"method": "passthrough", "iris_radius_px": null},
+      "p_calibrated": 0.95,
+      "thresholds": {"review": 0.02, "refer": 0.26, "provisional": true},
+      "mm": 3.4, "mm_borderline": false,
+      "consistency": {"status": "ok", "detail": "Classifier and segmenter agree."},
+      "growth_mm": null, "growth_is_real": null, "exposure_band": "high",
+      "tier": "refer", "tier_label": "Refer", "next_visit": "per local referral pathway",
+      "reasons": ["About 3.4 mm onto the cornea (> 3.0 mm)", "Growth is past halfway to the pupil (grade 2)"],
+      "ai_tier_estimate": "refer"
+    },
+    "shadow_phone": {
+      "ok": true, "retake": false,
+      "quality": {"status": "warn", "issues": [{"check": "blur", "level": "warn", "message": "Photo is a little soft."}]},
+      "verdict": {"code": "possible", "label": "Possible pterygium - refer for review", "confidence": 0.31, "note": "Above the screening flag threshold but not confident."},
+      "pterygium_probability": 0.31,
+      "grading": null,
+      "deployment_mode": "shadow",
+      "deployment_notice": "AI estimate (not yet validated on phone photos), sent for doctor review.",
+      "trust": {"passed": true, "reasons": [], "ood_score": -2.4, "ood_threshold": -1.85, "provisional": true},
+      "eye_crop": {"method": "mediapipe", "iris_radius_px": 17.8},
+      "p_calibrated": 0.29,
+      "thresholds": {"review": 0.02, "refer": 0.26, "provisional": true},
+      "mm": 1.6, "mm_borderline": false,
+      "consistency": {"status": "ok", "detail": "Classifier and segmenter agree."},
+      "growth_mm": null, "growth_is_real": null, "exposure_band": "high",
+      "tier": "doctor_review", "tier_label": "Doctor review", "next_visit": "after doctor review",
+      "reasons": ["Phone photo: AI estimate is not yet validated, so a doctor reviews it", "AI estimate alone would be: Monitor (3 months)"],
+      "ai_tier_estimate": "monitor_3m"
+    },
+    "retake_untrusted": {
+      "ok": true, "retake": true,
+      "quality": {"status": "fail", "issues": [{"check": "eye_found", "level": "fail", "message": "Could not find the eye (cornea) in the photo."}]},
+      "verdict": null,
+      "pterygium_probability": 0.01,
+      "grading": null,
+      "deployment_mode": "shadow",
+      "deployment_notice": "AI estimate (not yet validated on phone photos), sent for doctor review.",
+      "trust": {"passed": false, "reasons": ["Could not find the eye in the photo", "Photo looks unlike the images the model was built on"], "ood_score": -0.7, "ood_threshold": -1.85, "provisional": true},
+      "eye_crop": {"method": "passthrough", "iris_radius_px": null},
+      "p_calibrated": null,
+      "thresholds": {"review": 0.02, "refer": 0.26, "provisional": true},
+      "mm": null, "mm_borderline": false,
+      "consistency": {"status": "ok", "detail": "Not assessed."},
+      "growth_mm": null, "growth_is_real": null, "exposure_band": null,
+      "tier": "retake", "tier_label": "Retake / cannot assess", "next_visit": "now",
+      "reasons": ["Could not find the eye in the photo", "Retake: fill the frame with one open eye, looking straight ahead"],
+      "ai_tier_estimate": "retake"
+    }
+  }
+}

@@ -1,0 +1,74 @@
+# API contract v3 (additive)
+
+Frontend builds against this file and `docs/mock_response_v3.json`. **Nothing existing is renamed or removed**: every field
+the current `/api/demo/analyze` returns is still returned with the same meaning. v3 only *adds* fields and *optional* request parameters.
+
+Status of each number is marked: **provisional** = fitted on one validation fold, will be refreshed; the field names will not change.
+
+## Endpoint
+
+`POST /api/demo/analyze` (multipart/form-data, public, stateless, nothing stored)
+
+| Field | Required | Values | Meaning |
+|---|---|---|---|
+| `image` | yes | JPG/PNG, <= 12 MB | the eye photo |
+| `mode` | no | `validated` (default) \| `shadow` | **Vision-centre / eye-camp / demo flow sends `validated`** (slit-lamp or anterior-segment camera). **ASHA phone flow sends `shadow`.** The server never guesses the camera. |
+| `exposure_band` | no | `low` \| `high` | from the questionnaire sun-exposure score (drives re-screen interval) |
+| `previous_mm` | no | number | encroachment (mm) at the previous visit, to compute `growth_mm` |
+| `blurred_vision` | no | `true` \| `false` | questionnaire answer, used by the priority rules |
+
+The ASHA screening response will carry the same block of new fields (same names, same meaning) once the frontend agrees where to read it;
+until then they are on `/api/demo/analyze` only.
+
+## Unchanged fields (still returned as today)
+`ok`, `retake`, `quality{status, issues[]}`, `verdict{code,label,confidence,note}`, `pterygium_probability`, `flag_threshold`,
+`probabilities`, `grading{grade, encroachment_mm, fraction_to_pupil, side, refer, referable_mm}`, `images{photo, segmentation, heatmap}`,
+`model{test_auc, segmenter_iou, domain_note}`, `elapsed_ms`, `timings_ms`.
+
+## New fields
+
+| Field | Type | Meaning |
+|---|---|---|
+| `deployment_mode` | `"validated"` \| `"shadow"` | echo of the request `mode` |
+| `deployment_notice` | string \| null | text to show next to the result. `null` when validated. In shadow: **"AI estimate (not yet validated on phone photos), sent for doctor review."** |
+| `trust` | `{passed: bool, reasons: string[], ood_score: number, ood_threshold: number, provisional: true}` | trust gate. `passed=false` means *cannot assess, retake*. `reasons` are human-readable. `ood_score` = energy of the classifier logits (higher = less like the training photos); fails above `ood_threshold` |
+| `eye_crop` | `{method: "mediapipe" \| "passthrough", iris_radius_px: number \| null}` | whether the eye was localised and cropped before analysis. `passthrough` = used as is |
+| `p_calibrated` | number 0-1 | temperature-scaled P(pterygium). **provisional** (one validation fold, slit-lamp photos only) |
+| `thresholds` | `{review: number, refer: number, provisional: true}` | calibrated operating points: `p >= review` = suspected, `p >= refer` = confident |
+| `mm` | number \| null | encroachment onto the cornea, mm (null if no lesion measured) |
+| `mm_borderline` | bool | `|mm - 2.5| <= 0.5` (measurement cannot separate "refer" from "monitor" here) |
+| `consistency` | `{status: "ok" \| "disagree", detail: string}` | classifier vs segmenter agreement |
+| `growth_mm` | number \| null | `mm - previous_mm`; null without `previous_mm` |
+| `growth_is_real` | bool \| null | growth above measurement repeatability (**provisional 0.5 mm** until `repeatability.json` exists) |
+| `exposure_band` | `"low"` \| `"high"` \| null | echo of the request |
+| `tier` | string (table below) | **the decision actually used.** In shadow mode: `retake` if the trust gate fails, otherwise `doctor_review` |
+| `tier_label` | string | display text for `tier` |
+| `next_visit` | string | follow-up interval for `tier` |
+| `reasons` | string[] | top reasons for the tier, display as bullet points |
+| `ai_tier_estimate` | string | the tier the rules give from the AI result alone. Equal to `tier` when validated. In shadow it is logged and compared with doctor labels, never acted on |
+
+### Tiers (first matching rule wins; `ai_tier_estimate` always uses these rules)
+
+| # | Condition | `tier` | `tier_label` | `next_visit` |
+|---|---|---|---|---|
+| 1 | trust gate fails | `retake` | Retake / cannot assess | now |
+| 2 | `mm > 3.0` OR grade >= 2 OR `growth_is_real` OR (`blurred_vision` and suspected) | `refer` | Refer | per local referral pathway (teleophthalmology / district hospital) |
+| 3 | `mm_borderline` OR `consistency.status == "disagree"` | `doctor_review` | Doctor review | after doctor review |
+| 4 | suspected, `mm < 2.0`, `exposure_band == "high"` | `monitor_3m` | Monitor (3 months) | 3 months |
+| 5 | suspected, `mm < 2.0` | `monitor` | Monitor | 6 months |
+| 6 | not suspected, `exposure_band == "high"` | `rescreen_12m` | Re-screen in 12 months | 12 months |
+| 7 | not suspected | `routine` | Routine | routine |
+
+"Suspected" = `p_calibrated >= thresholds.review`. Photo decides *is it there and how big*; the questionnaire only changes follow-up timing.
+
+## Frontend rules
+1. Show `deployment_notice` whenever it is not null (shadow badge).
+2. Show `tier_label` + `reasons` + `next_visit` as the main result. Keep showing the existing overlays.
+3. `trust.passed == false` -> show the retake screen with `trust.reasons`; do not show a verdict.
+4. In shadow mode never present the AI result as a diagnosis; `tier` is already `doctor_review` or `retake`.
+5. Do not hard-code thresholds or tier names beyond the enum above; read `thresholds` and `tier_label` from the response.
+
+## Provisional / known limits (do not hide these in the UI copy)
+- Calibration and the trust-gate threshold come from one validation fold of slit-lamp photos.
+- Detection is validated on slit-lamp photographs only. On phone-style photos external AUC was about 0.5-0.6 (see `docs/results/domain_shift.png`), which is why phone input runs in shadow mode.
+- Eye localisation finds a face in only some phone photos; otherwise the photo passes through unchanged.
