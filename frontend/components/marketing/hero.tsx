@@ -115,6 +115,12 @@ export function Hero() {
                 >
                   Ophthalmologist login
                 </Link>
+                <Link
+                  href="/demo"
+                  className="text-[13px] tracking-[0.08em] uppercase text-[#6E6057] hover:text-[#2C2420] transition-colors duration-300"
+                >
+                  Live demo
+                </Link>
               </div>
 
               {/* Bottom stats strip */}

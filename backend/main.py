@@ -36,7 +36,8 @@ app.add_middleware(
         "http://127.0.0.1:3010",
         "https://care-sync-ai-delta.vercel.app",
     ],
-    allow_origin_regex=r"https://.*\.vercel\.app",
+    # vercel previews + private-LAN dev origins (so a phone on the same Wi-Fi can open the demo from the laptop's IP)
+    allow_origin_regex=r"https://.*\.vercel\.app|http://(192\.168|10\.\d{1,3}|172\.(1[6-9]|2\d|3[01]))\.\d{1,3}(\.\d{1,3})?:\d+",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

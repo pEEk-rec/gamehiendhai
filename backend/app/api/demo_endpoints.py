@@ -12,14 +12,18 @@ demo shows is what the app computes.
 
 import base64
 import io
+import json
 import platform
 import statistics
 import time
 from collections import deque
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, File, UploadFile
-from fastapi.responses import JSONResponse
+import numpy as np
+from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
@@ -151,6 +155,70 @@ async def demo_performance():
         "latency": latency,
         "runtime": {"device": "CPU (ONNX Runtime)", "cpu": platform.processor() or platform.machine(), "python": platform.python_version()},
     }
+
+
+TESTSET_DIR = Path(__file__).resolve().parents[1] / "demo_testset"
+
+
+@lru_cache(maxsize=1)
+def _testset() -> dict[str, Any]:
+    """Audited sample of the held-out test fold (see ml/v2/make_demo_testset.py). Truth labels are the SLID annotations."""
+    return json.loads((TESTSET_DIR / "manifest.json").read_text(encoding="utf-8"))
+
+
+@router.get("/demo/testset")
+async def demo_testset():
+    m = _testset()
+    return {
+        "description": m["description"], "split": m["split"], "seed": m["seed"], "counts": m["counts"],
+        "test_fold_size": m["test_fold_size"], "audit": m["audit"],
+        "items": [{"id": i["id"], "label": i["label"], "slid_file": i["slid_file"]} for i in m["items"]],
+    }
+
+
+@router.get("/demo/testset/image/{image_id}")
+async def demo_testset_image(image_id: str):
+    if not any(i["id"] == image_id for i in _testset()["items"]):  # only manifest ids: no path traversal
+        raise HTTPException(status_code=404, detail="Unknown test image")
+    return FileResponse(TESTSET_DIR / "images" / f"{image_id}.jpg", media_type="image/jpeg")
+
+
+def _evaluate_testset() -> dict[str, Any]:
+    """Run the classifier LIVE on every stored held-out image and tally against the true labels (nothing precomputed)."""
+    models = svc.image_models()
+    if not models or "classifier" not in models:
+        return {"ok": False, "error": "Classifier is not loaded."}
+    meta, sess = models["meta"], models["classifier"]
+    cw, ch = meta["classifier"]["input"]
+    classes = meta["classifier"]["classes"]
+    pi = classes.index("pterygium")
+    thr = float(meta["classifier"]["metrics"].get("chosen_threshold", 0.5))
+    rows, t0 = [], time.perf_counter()
+    for it in _testset()["items"]:
+        img = Image.open(TESTSET_DIR / "images" / f"{it['id']}.jpg").convert("RGB")
+        probs = svc._softmax(sess.run(None, {"image": svc._to_input(img, cw, ch, meta["mean"], meta["std"])})[0][0])
+        rows.append({"id": it["id"], "label": it["label"], "p": round(float(probs[pi]), 4), "pred": classes[int(np.argmax(probs))]})
+    total = time.perf_counter() - t0
+    tp = sum(r["label"] == "pterygium" and r["p"] >= thr for r in rows)
+    fn = sum(r["label"] == "pterygium" and r["p"] < thr for r in rows)
+    fp = sum(r["label"] != "pterygium" and r["p"] >= thr for r in rows)
+    tn = sum(r["label"] != "pterygium" and r["p"] < thr for r in rows)
+    ping = [r for r in rows if r["label"] == "pinguecula"]
+    div = lambda a, b: round(a / b, 4) if b else None  # noqa: E731
+    return {
+        "ok": True, "threshold": thr, "n": len(rows),
+        "confusion": {"tp": tp, "fn": fn, "fp": fp, "tn": tn},
+        "sensitivity": div(tp, tp + fn), "specificity": div(tn, tn + fp), "ppv": div(tp, tp + fp),
+        "pinguecula_flagged": sum(r["p"] >= thr for r in ping), "pinguecula_total": len(ping),
+        "ms_per_image": round(total * 1000 / max(1, len(rows))), "total_s": round(total, 1),
+        "errors": [r for r in rows if (r["label"] == "pterygium") != (r["p"] >= thr)],
+        "note": "Detector only (no outline/heat-map), run live on a stratified sample of the held-out test fold.",
+    }
+
+
+@router.post("/demo/testset/evaluate")
+async def demo_testset_evaluate():
+    return await run_in_threadpool(_evaluate_testset)
 
 
 @router.get("/demo/health")

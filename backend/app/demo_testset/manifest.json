@@ -1,0 +1,858 @@
+{
+ "description": "Seeded, class-stratified sample of the held-out TEST fold (fold 0) of SLID. Never used for training, epoch selection or threshold selection.",
+ "split": "StratifiedGroupKFold(5) over near-duplicate groups; fold0=test, fold1=validation, folds2-4=train",
+ "seed": 2026,
+ "test_fold_size": 521,
+ "counts": {
+  "pterygium": 32,
+  "pinguecula": 28,
+  "other": 60
+ },
+ "audit": {
+  "disjoint_from_train_val_ids": true,
+  "no_identical_file_in_train_val": true,
+  "checked_against_images": 2096
+ },
+ "items": [
+  {
+   "id": "slid_1024",
+   "slid_file": "1024.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "c15b7df2d172ce6fa0a4e9b372b8a8c383a9b512ec8084860ae7c7cbded41c45"
+  },
+  {
+   "id": "slid_1028",
+   "slid_file": "1028.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "eef1576e7de86615e5e24f313a4d504d707292dfc395e0aef894af0676f35ba7"
+  },
+  {
+   "id": "slid_1031",
+   "slid_file": "1031.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "b89f8a9d40914a6c66be5a0ef595eaae7c69512a1c7b636b567870621c3c76af"
+  },
+  {
+   "id": "slid_1086",
+   "slid_file": "1086.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "c62cbf7a0a75433ff91ce25b003cd1e0e14d07bae9411eb2c8bcbc94d9637486"
+  },
+  {
+   "id": "slid_1175",
+   "slid_file": "1175.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "b044b816726eb2986e03b81bd47acc7aaaad47900f3529bafde2dfe59c4cbab4"
+  },
+  {
+   "id": "slid_118",
+   "slid_file": "118.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "69ef2717c9c146f6fa715e4c71b667f00c5662b9ba31d7003c47592106ba609f"
+  },
+  {
+   "id": "slid_1194",
+   "slid_file": "1194.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "6bfbfc75ac78c3909ed2e4e76c0e0e86922bb28f24ae777c40a7da6a26b8d1e1"
+  },
+  {
+   "id": "slid_1196",
+   "slid_file": "1196.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "89f9e0cd487d86948e7cf45d1d3646439690eb3a04c735b992dee85ebc841ec0"
+  },
+  {
+   "id": "slid_12",
+   "slid_file": "12.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "ed75468182021fe20ecc3ee0ab961619174d5158c6e8ffc09fadb287a35a51f7"
+  },
+  {
+   "id": "slid_1302",
+   "slid_file": "1302.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "51842ad3867867df71cd92ab4f95fa717ceff907638ab30456d2e17f60802806"
+  },
+  {
+   "id": "slid_1437",
+   "slid_file": "1437.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "1767f9d18a48d589911c371832fcd9fea53ad23ef93f88deaaf000b1c70f292b"
+  },
+  {
+   "id": "slid_1440",
+   "slid_file": "1440.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "197b7e250efb79e1abfc30b74043cf7d3c5cfa3e96132674c3943cd7befd7a8a"
+  },
+  {
+   "id": "slid_1442",
+   "slid_file": "1442.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "042b3f06970e020af957820f026bcc4702a7b22271244c7804074a938311ee29"
+  },
+  {
+   "id": "slid_1443",
+   "slid_file": "1443.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "5a1bd49960086263b9795b7703a6b53c74a010d2a0072278e107aa3460ce2e02"
+  },
+  {
+   "id": "slid_1444",
+   "slid_file": "1444.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "30bf66fb533265da9f4c60916b73d864aee02e03cc219c8597addd8cca64dce9"
+  },
+  {
+   "id": "slid_1446",
+   "slid_file": "1446.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "1cf99e2df4a33be0ce9562e9e342e952cd03841371932ed1bd3acb27e1245e61"
+  },
+  {
+   "id": "slid_1456",
+   "slid_file": "1456.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "eda8dc1e4e63ed1cdb92e449b1b1b4840e5422ba6145724a51b7187bfbfd764b"
+  },
+  {
+   "id": "slid_1458",
+   "slid_file": "1458.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "1ebcd534f8dd62b4e003241563bdbcf87ef58aecc67ca3e5ac31a0f048cbe3e1"
+  },
+  {
+   "id": "slid_1461",
+   "slid_file": "1461.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "a89b1f450d2a6c0812cf962792baa727497bea8794279be4532e1f00ff510b69"
+  },
+  {
+   "id": "slid_1462",
+   "slid_file": "1462.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "0a33641a305ea465109099070a570c16e513112dd970bc0e4c5baaecac82f44d"
+  },
+  {
+   "id": "slid_1534",
+   "slid_file": "1534.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "5d968908efeb20117e79e1ffb640088076f840f8eb5329b9112783b77609ab17"
+  },
+  {
+   "id": "slid_1546",
+   "slid_file": "1546.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "3d6c80c8d6b1ba9153300de655ba9059211e9127bcd1de402c9b83ca6fe40671"
+  },
+  {
+   "id": "slid_1551",
+   "slid_file": "1551.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "a3c16f399b6bbcbaf3fdd15ac4add048b21c1d81b9feeb85be232a10e0123b11"
+  },
+  {
+   "id": "slid_161",
+   "slid_file": "161.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "7b4504103a9dbb6c2124ea4b85d5aceffa6c1ab7607ae7d8fa5e398b5b2654ef"
+  },
+  {
+   "id": "slid_162",
+   "slid_file": "162.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "3b2468a82301be6007e1e213a9d47a449b206c4312a9c5e971b08d55ba5f2fba"
+  },
+  {
+   "id": "slid_1640",
+   "slid_file": "1640.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "0afcd5b5161c4191fea32a8ead5fa72cc190ad7b8689ad0d356ddc398694cd72"
+  },
+  {
+   "id": "slid_1641",
+   "slid_file": "1641.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "f56f63b95488b6ef9c351c5b56895df6fd8a384717b32934d5ecfa9e0e6369a8"
+  },
+  {
+   "id": "slid_1642",
+   "slid_file": "1642.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "e5ea183bb662f8a569f20b67c86a218877d17a536946fa5b92868b937275cfab"
+  },
+  {
+   "id": "slid_1643",
+   "slid_file": "1643.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "a067a223f0ed6a3e6036f572092a2024ee2a0e50b87cce777827de75dc3a32d7"
+  },
+  {
+   "id": "slid_1644",
+   "slid_file": "1644.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "311802feb4108eb2df4c3bc9bfd4411f86f0619ba2b99271d137208d21f73190"
+  },
+  {
+   "id": "slid_1645",
+   "slid_file": "1645.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "2599f2381b30c06697a37f975f8484dcb5307288dbdffb163876925321f6797e"
+  },
+  {
+   "id": "slid_1646",
+   "slid_file": "1646.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "b86c7277b91067312fcd776cbd68e43d88288a55b81299bb05280bf707175d29"
+  },
+  {
+   "id": "slid_1647",
+   "slid_file": "1647.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "2a012920df091099e0d08c8805c940cd0f25b15db775e8e417d8b24d08ece79f"
+  },
+  {
+   "id": "slid_1672",
+   "slid_file": "1672.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "b697a0b06dbd4721710a06b1a3c077a1828b187b52c4c502354830ba69b35b3f"
+  },
+  {
+   "id": "slid_1673",
+   "slid_file": "1673.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "9e24a84f5a0abbf4683841252ad1f989cc514a109f6ffd655335222d37d27228"
+  },
+  {
+   "id": "slid_1674",
+   "slid_file": "1674.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "51acc6723cacc61e07bb78526cd4a439c414ac7fdc686ae171fad3f32035b1ea"
+  },
+  {
+   "id": "slid_1675",
+   "slid_file": "1675.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "811b56045811451884376c526135276926f690608fff3971af2566a658581867"
+  },
+  {
+   "id": "slid_1676",
+   "slid_file": "1676.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "2c92a30a5e8f87179424124b60f28039cd08e4b948d7c0c1b072f89cb391f1cd"
+  },
+  {
+   "id": "slid_1677",
+   "slid_file": "1677.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "497029325043c0a4f0b5300d9648000da2bc01c056b35c41bb369c58eb58ff7e"
+  },
+  {
+   "id": "slid_1678",
+   "slid_file": "1678.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "c2d02d0df4ef9d64d2999550f1365d3c85edf3a86e130453fb96f61b5a8ee5ca"
+  },
+  {
+   "id": "slid_1679",
+   "slid_file": "1679.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "dc63bbc93c2cd51d2f5cbdf13f1864371dec0e70ce07cf43c8d369a29d2eb5f6"
+  },
+  {
+   "id": "slid_1843",
+   "slid_file": "1843.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "b33e65fddec252336da1c2467ab0c7b4c99e9631a1a8f6df26d19c5518c579b5"
+  },
+  {
+   "id": "slid_1947",
+   "slid_file": "1947.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "37f04746a0f7fa921b93109ea50b32c1c954bb226a89d2d931e35429e7bbe7f0"
+  },
+  {
+   "id": "slid_1960",
+   "slid_file": "1960.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "b1bf1928def91a5f58c3c0ec28f04c1f63a71db69bdfd12ef8f1171d06718d15"
+  },
+  {
+   "id": "slid_2",
+   "slid_file": "2.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "03907c670fe9d06b64a77bc9c2222bb42eada4bf91302d7f8737dfe2b7805111"
+  },
+  {
+   "id": "slid_2002",
+   "slid_file": "2002.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "94be6a57dd99386deb6143f2b534e0cc76d6f1d2f01ce24a62240e742ce9c07c"
+  },
+  {
+   "id": "slid_2003",
+   "slid_file": "2003.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "ad99b757ec5c0a394fbe8260a581ad1878b4966a2a271240fcb1169621f7baab"
+  },
+  {
+   "id": "slid_2004",
+   "slid_file": "2004.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "81c79b754e1adb5b7111a00ea993020682ef0c2bc98876cee0ae0e2548c7c811"
+  },
+  {
+   "id": "slid_2005",
+   "slid_file": "2005.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "212ddf5abd1b7871eb403b9c5b63b3b3cb86431eab10eaffba8c8e175a3b8ed0"
+  },
+  {
+   "id": "slid_201",
+   "slid_file": "201.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "701eaecadc95687a904536c4df7465e3c9ae9eb82c44c1be647cf73bc24ab133"
+  },
+  {
+   "id": "slid_2024",
+   "slid_file": "2024.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "16bfe85438f60908e2f47ee08e22eda2c6222c962f2a8427a4d58797bdd744ed"
+  },
+  {
+   "id": "slid_2028",
+   "slid_file": "2028.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "3f1b031ac34031b0ef735893ddb0720801eae0247d3390516e5f09bf1a87bf5b"
+  },
+  {
+   "id": "slid_2032",
+   "slid_file": "2032.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "0da68229a96237480c58391af6358dcd70480526a69b68d04df9407c4ec8ce3a"
+  },
+  {
+   "id": "slid_2038",
+   "slid_file": "2038.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "26d7d1058a84c35bc199786f8d17ed0326b15c98eac52cfc5e0e3f4af5bc539c"
+  },
+  {
+   "id": "slid_2039",
+   "slid_file": "2039.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "9875993ac2c9b52dfa7896d247b78435cb48d95d5f73f955d5218f02513d5f4c"
+  },
+  {
+   "id": "slid_2177",
+   "slid_file": "2177.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "a126d75815930798b32e9fc501bd9686e037b9c0cad5f9737c3b64789a48cfef"
+  },
+  {
+   "id": "slid_2178",
+   "slid_file": "2178.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "b36adc1b15818a7c07bf7da4a5a8d0897a4c63b28053fcf5eab98b8cdc83b9d4"
+  },
+  {
+   "id": "slid_2182",
+   "slid_file": "2182.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "53ad8d216343696a25bd693d136099fac44998550af58748644f8d5f675d77d0"
+  },
+  {
+   "id": "slid_2209",
+   "slid_file": "2209.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "f464f943d722c145ad628ecd924e1e7822ee640e773d759f70cc6d2ecbf12119"
+  },
+  {
+   "id": "slid_2218",
+   "slid_file": "2218.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "89ace09c822af7fb58a3738823d78a96a0d8a3d9d4826473b25213938b63fbb4"
+  },
+  {
+   "id": "slid_2275",
+   "slid_file": "2275.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "ec604e60cbca85e564142ad1507d61a82b846af2474db2afd92a15a23fda6dec"
+  },
+  {
+   "id": "slid_2277",
+   "slid_file": "2277.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "0640c04ac9bdc3aa847e062002735031f9cd8026788e5a87a22cb7973530d805"
+  },
+  {
+   "id": "slid_2279",
+   "slid_file": "2279.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "fa9095092241e19bb499e7e4e7d5785d46d14d33999f8d3e3052d777dc92c8be"
+  },
+  {
+   "id": "slid_2449",
+   "slid_file": "2449.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "a01c12478f577ea17bb78a88427eb2d450771f43e40992efbdc45691698c23d2"
+  },
+  {
+   "id": "slid_2450",
+   "slid_file": "2450.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "4a051374c629a70b28d6ef224a80eec4ef188130aa7ec232fbc273c60dffb8fa"
+  },
+  {
+   "id": "slid_2452",
+   "slid_file": "2452.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "f790774f9c11a08100ba7d2e9859a1c54b1f3a4f6b9ce741a35c85f2d7bc77c1"
+  },
+  {
+   "id": "slid_2453",
+   "slid_file": "2453.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "d07d7a53aef3531b7d8848c5d81f8441ce3fee5d3f192fb8dbff56a38a102008"
+  },
+  {
+   "id": "slid_2454",
+   "slid_file": "2454.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "c79ccb232d1e0c88faef15d50bcf635ef8f19c93c2b90500cd3c18344dfe29e5"
+  },
+  {
+   "id": "slid_2461",
+   "slid_file": "2461.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "952ed8c548406074c906a146891482d03e407e3bf2fc25388afeeaebec2e9041"
+  },
+  {
+   "id": "slid_2462",
+   "slid_file": "2462.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "35a5a99a9f5f48cd5a8cd03c8dace77cea4f2103eaf58355eb69e0af7358c76a"
+  },
+  {
+   "id": "slid_2463",
+   "slid_file": "2463.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "b9580862a70c8676e511e4366d9e3ab73740b46d68e0f717dcee748c33d1d26a"
+  },
+  {
+   "id": "slid_2464",
+   "slid_file": "2464.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "fff1a6652c128b5e6c68b5b2b95a4960a63a78ecb3b10f968b59f051e55ad7e9"
+  },
+  {
+   "id": "slid_2465",
+   "slid_file": "2465.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "46ab5d2228c4f95df5c4c5db846f383170e9c07e8ac87506e89893d06b8ab01a"
+  },
+  {
+   "id": "slid_2466",
+   "slid_file": "2466.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "d941eab621ccfe3f0142f587fbd06a6657a6ca08247faa0a6795ec5858c88998"
+  },
+  {
+   "id": "slid_2468",
+   "slid_file": "2468.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "44a0cc2970268de7723db38b231b234f32eb197fee7b8d84310a1a8b66d46396"
+  },
+  {
+   "id": "slid_2469",
+   "slid_file": "2469.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "3cd23cfb7ab2274f9c1c1671992e9bcb4f1a0b3e8d3de1f1c6ab02e7eb692075"
+  },
+  {
+   "id": "slid_2475",
+   "slid_file": "2475.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "f1e19a679b8faa7ee4574def93b7f372c62bf495c6161c47dd72a1c8545ed41a"
+  },
+  {
+   "id": "slid_2477",
+   "slid_file": "2477.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "64bdc3912a589eab198ce942f798db4aa56346315cc904a2d30aea24906359d8"
+  },
+  {
+   "id": "slid_2478",
+   "slid_file": "2478.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "2a5a8814c7a5126015cf7f112e09b55ca55468eee4cca44e30efab29a3f99953"
+  },
+  {
+   "id": "slid_2479",
+   "slid_file": "2479.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "649a3fbe295c4d943cd71c60f7c6af0b5bd9305fa4f07c89ca061e23cba1e349"
+  },
+  {
+   "id": "slid_2537",
+   "slid_file": "2537.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "e11332726385c21615794721c6018ffa1f196aea072cbb66bd4591c37b0af4d1"
+  },
+  {
+   "id": "slid_2538",
+   "slid_file": "2538.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "d8959514cfe76001c582f953aa1351d430564ebda2a34492036cb5223c5b5997"
+  },
+  {
+   "id": "slid_2540",
+   "slid_file": "2540.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "f855c1f189ac78e9af172d5376f9fb45ee045e97cf2ea12d97ac235bb9319cec"
+  },
+  {
+   "id": "slid_2543",
+   "slid_file": "2543.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "31aeb3f965e31eda4361a445643d687c8b15007d0872d096820df2d65de7b0a7"
+  },
+  {
+   "id": "slid_2552",
+   "slid_file": "2552.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "1de5268a9fe61c3740924dec8ddd82094638f40fe56abb7f92c6f3c087ff74e1"
+  },
+  {
+   "id": "slid_2554",
+   "slid_file": "2554.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "4a8b927cb6f3d4a572ef1562f5677a8ecdec5c9cb544f6a8825ced6ac426a390"
+  },
+  {
+   "id": "slid_2555",
+   "slid_file": "2555.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "75147481bb8df9ef2d6bb4e2c83cfe4570915dfeca9f67092d4ac19401c4ca79"
+  },
+  {
+   "id": "slid_2559",
+   "slid_file": "2559.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "2d485af3215d6dccc878868b2c56496106cbb3d537833189dd25cc397f00c216"
+  },
+  {
+   "id": "slid_2592",
+   "slid_file": "2592.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "e8f5c747a05f6d3f1123108dfcbc42533371c978eb02ec907042cfaf50f949f2"
+  },
+  {
+   "id": "slid_2593",
+   "slid_file": "2593.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "e24168ac00253f60031c15f876f84b6e58f5bddbc9ca7078593f8d12edf9a27e"
+  },
+  {
+   "id": "slid_2594",
+   "slid_file": "2594.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "45859d65b47b74fc34700f7661c2aa79dbbfb61f9cd0ef62feae0e2ec3da1d00"
+  },
+  {
+   "id": "slid_2595",
+   "slid_file": "2595.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "85dc95f0db9cc721338ade56349d482c1e48a686cb6676284b055d852a179c71"
+  },
+  {
+   "id": "slid_2596",
+   "slid_file": "2596.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "df2040c1c87701241e7239258beedc5950847caa154b21b8bf9004ac42c8c1cc"
+  },
+  {
+   "id": "slid_2597",
+   "slid_file": "2597.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "39783b70a55d4936a4c57935925ba401ba16349ae7dc8eef203c2d2e105102ae"
+  },
+  {
+   "id": "slid_2598",
+   "slid_file": "2598.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "aea16b249cd71481afb834b328cad960144e5678ac0938c1b077cbad0a94333e"
+  },
+  {
+   "id": "slid_2599",
+   "slid_file": "2599.png",
+   "label": "pterygium",
+   "fold": 0,
+   "sha256": "721bea5c2ca68482423841be41574e56b6af20ec17aa28e4abb090b11d201700"
+  },
+  {
+   "id": "slid_2617",
+   "slid_file": "2617.png",
+   "label": "pinguecula",
+   "fold": 0,
+   "sha256": "3249f01057778e0c4e4ffc17574feaf650313c4bb20db9b4aa34db3653c3df27"
+  },
+  {
+   "id": "slid_264",
+   "slid_file": "264.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "da2a0431944d5d92f1f89a282301dd4126c46f5f741c37a3da6a6eebcb5fce8a"
+  },
+  {
+   "id": "slid_265",
+   "slid_file": "265.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "6112cec597a44c3e789bbfd87a3e56bdd740e575dbc4c51a601831c0e4058318"
+  },
+  {
+   "id": "slid_297",
+   "slid_file": "297.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "e5a705b0ce3085b4154e2851ddca024fdcb550d77f94ecb9ae4860389a8f3322"
+  },
+  {
+   "id": "slid_300",
+   "slid_file": "300.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "7f405363066ef425494ecd39394be093bd6a3d3af0c57170800efef204e17892"
+  },
+  {
+   "id": "slid_301",
+   "slid_file": "301.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "3e28588ce2ac5704b099e8cd953aa074e537d60959764a96cf499e456332840e"
+  },
+  {
+   "id": "slid_303",
+   "slid_file": "303.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "d1cd0ca3471de12d26e62a23f34380b9901b514a047808cbeb71d1adc44ec062"
+  },
+  {
+   "id": "slid_388",
+   "slid_file": "388.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "cf2fb5b3803f2c424cbd767708cf4f44a321e1c160de26720f2613c6cee421bc"
+  },
+  {
+   "id": "slid_389",
+   "slid_file": "389.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "a30ab781901635a3184f63f5126692c4e214687428ca66e3f003a7ba954f797b"
+  },
+  {
+   "id": "slid_420",
+   "slid_file": "420.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "ea5bbb938a6c66f604911fa438421d2d0e431d832d26d877889fa45879cc369d"
+  },
+  {
+   "id": "slid_537",
+   "slid_file": "537.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "7e2f3083da2e75a5651ea63b2dd8ff5d6a451cf67d8ab8e6c088c496ea379e81"
+  },
+  {
+   "id": "slid_542",
+   "slid_file": "542.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "bf34f7d8e835f9d6bfd33327847822be43603fcfbaefac8951aea8a925661d68"
+  },
+  {
+   "id": "slid_543",
+   "slid_file": "543.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "560f67bb0ac61d6faeded9b6d64e02c366924601eaa80473517751f9a97161a7"
+  },
+  {
+   "id": "slid_6",
+   "slid_file": "6.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "34c89097aba7039601b6f91133908dfe97c223824a95081a935351751fddbd4c"
+  },
+  {
+   "id": "slid_601",
+   "slid_file": "601.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "ecac950d52eca4a1151a5f083db3ba2d3e903c4cbb0de42e1d0418f3ba9a6b0b"
+  },
+  {
+   "id": "slid_669",
+   "slid_file": "669.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "083134a3168b88f2aea67bb746f6f2d55e616ea68865a2989ac1ee7c7961db61"
+  },
+  {
+   "id": "slid_671",
+   "slid_file": "671.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "7045fda089fe95cc192e8762ffc122104794472f5e31cb8f7a7bef059b3b9178"
+  },
+  {
+   "id": "slid_8",
+   "slid_file": "8.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "9f768e264fd3f2844b5381656c3d571439d8e349da7773d44b71081c3781227e"
+  },
+  {
+   "id": "slid_88",
+   "slid_file": "88.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "21a8a7d63bc7ac812a2bf187b8c81733b59d83138570d992eeed65379b453020"
+  },
+  {
+   "id": "slid_95",
+   "slid_file": "95.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "8b8a5c5e417beeccd06b897d43029b46a05560114128e5ce9d05e660ff83120e"
+  },
+  {
+   "id": "slid_960",
+   "slid_file": "960.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "4759339c2dcc773fdfab1e276e9dfe3f304cf812b535b5a338ac03f2ed79e9d0"
+  },
+  {
+   "id": "slid_962",
+   "slid_file": "962.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "05bd41a8492953ca3ea8e467891c032fcffa394de3af3c967c1e284f8b06308f"
+  },
+  {
+   "id": "slid_974",
+   "slid_file": "974.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "284467927c5362fe4aabb87429d3d4c4cd808015ab7645a25c4781911abfe59a"
+  },
+  {
+   "id": "slid_997",
+   "slid_file": "997.png",
+   "label": "other",
+   "fold": 0,
+   "sha256": "832b7b52561e1e7700b355bf05b6c436102f469921196d28d9cc100c5df1fd58"
+  }
+ ]
+}
