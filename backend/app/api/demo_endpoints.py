@@ -12,7 +12,10 @@ demo shows is what the app computes.
 
 import base64
 import io
+import platform
+import statistics
 import time
+from collections import deque
 from typing import Any
 
 from fastapi import APIRouter, File, UploadFile
@@ -25,6 +28,7 @@ from app.services import eye_screening_service as svc
 router = APIRouter(tags=["demo"])
 
 MAX_BYTES = 12 * 1024 * 1024
+_LATENCIES: deque[int] = deque(maxlen=200)  # end-to-end server time of recent analyses (ms)
 LIKELY = 0.5  # at or above: "pterygium" (confident); between the flag threshold and this: "possible"
 
 
@@ -59,8 +63,11 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
     except Exception:
         return {"ok": False, "error": "Could not read the photo. Use JPG or PNG."}
 
+    t_q = time.perf_counter()
     quality = svc.image_quality(img)
+    t_m = time.perf_counter()
     analysis = svc.analyze_image(img)
+    t_o = time.perf_counter()
     if not analysis.get("available"):
         return {"ok": False, "error": "Image models are not installed on the server."}
     grading = analysis.get("grading") or {}
@@ -75,6 +82,7 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
     verdict = _verdict(p, thr)
     flagged = p >= thr
     seg, heat = svc._overlay_images(img, analysis)
+    t_e = time.perf_counter()
     probs = analysis.get("probabilities") or {}
     meta = (svc.image_models() or {}).get("meta", {})
     cm = (meta.get("classifier") or {}).get("metrics") or {}
@@ -106,6 +114,12 @@ def analyze_bytes(data: bytes) -> dict[str, Any]:
             "referable_mm": svc.REFERABLE_MM,
         }
     result["elapsed_ms"] = round((time.perf_counter() - t0) * 1000)
+    result["timings_ms"] = {
+        "quality_check": round((t_m - t_q) * 1000),
+        "models_and_heatmap": round((t_o - t_m) * 1000),  # classifier + segmenter + occlusion map (49 extra classifier runs)
+        "overlays": round((t_e - t_o) * 1000),
+    }
+    _LATENCIES.append(result["elapsed_ms"])
     return result
 
 
@@ -114,6 +128,29 @@ async def demo_analyze(image: UploadFile = File(...)):
     data = await image.read()
     res = await run_in_threadpool(analyze_bytes, data)
     return JSONResponse(status_code=200 if res.get("ok") else 422, content=res)
+
+
+@router.get("/demo/performance")
+async def demo_performance():
+    """Held-out test metrics (from training) + measured inference latency of the analyses run on this server."""
+    meta = (svc.image_models() or {}).get("meta", {})
+    cm = (meta.get("classifier") or {}).get("metrics") or {}
+    sm = (meta.get("segmenter") or {}).get("metrics") or {}
+    at = cm.get("at_chosen_threshold") or {}
+    lat = sorted(_LATENCIES)
+    latency = None
+    if lat:
+        latency = {"n": len(lat), "median_ms": round(statistics.median(lat)),
+                   "p95_ms": lat[min(len(lat) - 1, int(0.95 * len(lat)))], "max_ms": lat[-1]}
+    return {
+        "classifier": {"auc": cm.get("auc_pterygium_vs_rest"), "auc_ci95": cm.get("auc_ci95"),
+                       "sensitivity": at.get("sensitivity"), "specificity": at.get("specificity"), "ppv": at.get("ppv"),
+                       "threshold": cm.get("chosen_threshold"), "test_pterygium": cm.get("test_pterygium"), "test_images": cm.get("test_images")},
+        "segmenter": {"iou": sm.get("iou"), "grade_within_one": (sm.get("grading") or {}).get("within_one_grade"),
+                      "mm_mae": (sm.get("grading") or {}).get("encroachment_mae_mm"), "test_images": sm.get("test_images")},
+        "latency": latency,
+        "runtime": {"device": "CPU (ONNX Runtime)", "cpu": platform.processor() or platform.machine(), "python": platform.python_version()},
+    }
 
 
 @router.get("/demo/health")

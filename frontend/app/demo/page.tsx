@@ -26,6 +26,14 @@ type Result = {
   images?: { photo: string | null; segmentation: string | null; heatmap: string | null };
   model?: { test_auc?: number; segmenter_iou?: Record<string, number>; domain_note?: string };
   elapsed_ms?: number;
+  timings_ms?: { quality_check: number; models_and_heatmap: number; overlays: number };
+};
+
+type Perf = {
+  classifier: { auc: number | null; auc_ci95: number[] | null; sensitivity: number | null; specificity: number | null; ppv: number | null; threshold: number | null; test_pterygium: number | null; test_images: number | null };
+  segmenter: { iou: Record<string, number> | null; grade_within_one: number | null; mm_mae: number | null; test_images: number | null };
+  latency: { n: number; median_ms: number; p95_ms: number; max_ms: number } | null;
+  runtime: { device: string; cpu: string; python: string };
 };
 
 const SAMPLES = [
@@ -50,7 +58,16 @@ export default function DemoPage() {
   const [source, setSource] = useState<string>("");
   const [cameraOpen, setCameraOpen] = useState(false);
   const [health, setHealth] = useState<"checking" | "ok" | "down">("checking");
+  const [perf, setPerf] = useState<Perf | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  // Held-out test metrics + measured latency; refreshed after every analysis so the latency stats are live.
+  useEffect(() => {
+    fetch(`${API_URL}/api/demo/performance`)
+      .then((r) => r.json())
+      .then((p) => setPerf(p as Perf))
+      .catch(() => undefined);
+  }, [result]);
 
   useEffect(() => {
     fetch(`${API_URL}/api/demo/health`)
@@ -176,6 +193,7 @@ export default function DemoPage() {
 
             {!busy && result?.ok && <ResultView r={result} onRetake={() => setCameraOpen(true)} />}
           </div>
+          {perf && <PerformanceCard perf={perf} last={result?.ok ? result : null} />}
         </div>
       </section>
 
@@ -266,6 +284,52 @@ function ResultView({ r, onRetake }: { r: Result; onRetake: () => void }) {
       <p className="text-[11px] leading-relaxed text-muted-foreground">
         Screening aid, not a diagnosis. Test-set AUC {r.model?.test_auc ?? "-"}. {r.model?.domain_note}
       </p>
+    </div>
+  );
+}
+
+const pct = (v: number | null | undefined, d = 1) => (v == null ? "-" : `${(v * 100).toFixed(d)}%`);
+
+function PerformanceCard({ perf, last }: { perf: Perf; last: Result | null }) {
+  const c = perf.classifier;
+  const s = perf.segmenter;
+  const l = perf.latency;
+  return (
+    <div className="rounded-xl border border-border bg-card p-4">
+      <h2 className="text-sm font-semibold">Model performance</h2>
+      <p className="mt-0.5 text-xs text-muted-foreground">
+        Measured on {c.test_images} held-out test images ({c.test_pterygium} with pterygium) the models never trained on.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label={`AUC (95% CI ${c.auc_ci95?.map((x) => x.toFixed(2)).join("-") ?? "-"})`} value={c.auc != null ? c.auc.toFixed(3) : "-"} />
+        <Stat label={`Sensitivity @ ${c.threshold}`} value={pct(c.sensitivity)} />
+        <Stat label="Specificity" value={pct(c.specificity)} />
+        <Stat label="Outline IoU (growth)" value={s.iou?.pterygium != null ? s.iou.pterygium.toFixed(2) : "-"} />
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label="Cornea IoU" value={s.iou?.cornea != null ? s.iou.cornea.toFixed(2) : "-"} />
+        <Stat label="Pupil IoU" value={s.iou?.pupil != null ? s.iou.pupil.toFixed(2) : "-"} />
+        <Stat label="Grade within 1" value={pct(s.grade_within_one, 0)} />
+        <Stat label="mm error (mean)" value={s.mm_mae != null ? `${s.mm_mae} mm` : "-"} />
+      </div>
+      <div className="mt-4 border-t border-border pt-3">
+        <div className="text-xs font-medium">Inference time (this server: {perf.runtime.device})</div>
+        {l ? (
+          <div className="mt-2 grid grid-cols-3 gap-3">
+            <Stat label={`Median (n=${l.n})`} value={`${l.median_ms} ms`} />
+            <Stat label="95th percentile" value={`${l.p95_ms} ms`} />
+            <Stat label="Slowest" value={`${l.max_ms} ms`} />
+          </div>
+        ) : (
+          <p className="mt-1 text-xs text-muted-foreground">Run an analysis to measure.</p>
+        )}
+        {last?.timings_ms && (
+          <p className="mt-2 text-[11px] text-muted-foreground">
+            Last image: quality check {last.timings_ms.quality_check} ms, detect + outline + heat-map {last.timings_ms.models_and_heatmap} ms, drawing{" "}
+            {last.timings_ms.overlays} ms. Most of the time is the heat-map (49 extra detector runs); the verdict alone is faster.
+          </p>
+        )}
+      </div>
     </div>
   );
 }
