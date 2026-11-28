@@ -296,12 +296,28 @@ def list_patients(worker_id: str, q: str | None = None, severity: str | None = N
         return _jsonable(cur.fetchall())
 
 
+@lru_cache(maxsize=512)
+def _thumb(path: str | None, size: int = 720) -> str | None:
+    """JPEG data URI of a stored photo, shrunk for list views. Files are write-once, so caching by path is safe."""
+    full = BACKEND_ROOT / path if path else None
+    if not full or not full.exists():
+        return None
+    try:
+        img = ImageOps.contain(Image.open(full).convert("RGB"), (size, size))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=80)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        logger.warning("Could not make thumbnail for %s", path, exc_info=True)
+        return None
+
+
 def get_patient(worker_id: str, patient_id: str) -> dict[str, Any]:
     p = _get_patient_row(worker_id, patient_id)
     with _conn() as conn, conn.cursor() as cur:
         cur.execute(
             """SELECT s.id, s.eye, s.created_at, s.severity, s.grade, s.encroachment_mm, s.pterygium_probability,
-                      s.recommendation,
+                      s.recommendation, s.image_path, s.overlay_path,
                       (SELECT r.status FROM eye_referrals r WHERE r.screening_id = s.id ORDER BY r.created_at DESC LIMIT 1) AS referral_status,
                       (SELECT d.name FROM eye_referrals r JOIN doctors d ON d.id = r.doctor_id
                        WHERE r.screening_id = s.id ORDER BY r.created_at DESC LIMIT 1) AS referred_to
@@ -309,6 +325,9 @@ def get_patient(worker_id: str, patient_id: str) -> dict[str, Any]:
             (patient_id,),
         )
         screenings = cur.fetchall()
+    for s in screenings:  # small photos for the growth timeline; full images stay on the report page
+        s["thumb"] = _thumb(s.pop("image_path", None))
+        s["overlay_thumb"] = _thumb(s.pop("overlay_path", None))
     out = _jsonable(p)
     out["screenings"] = _jsonable(screenings)
     latest: dict[str, Any] = {}
@@ -1063,11 +1082,28 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
     analysis = analyze_image(img)
     grading = analysis.get("grading") or {}
     if analysis.get("available") and analysis.get("labels") is not None and not grading.get("cornea_found"):
-        quality["issues"].append({"check": "eye_found", "level": "fail",
-                                  "message": "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."})
+        # The segmenter was trained on close-up slit-lamp photos and often misses the cornea in phone
+        # shots. If the classifier still clearly sees a pterygium, keep the result (as a warning)
+        # instead of throwing it away as a retake.
+        confident = (analysis.get("pterygium_probability") or 0) >= analysis.get("threshold", 0.5)
+        quality["issues"].append({
+            "check": "eye_found", "level": "warn" if confident else "fail",
+            "message": ("Could not outline the cornea, so the growth size is not measured. Pterygium was still detected."
+                        if confident else
+                        "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."),
+        })
+    if analysis.get("available") and (analysis.get("pterygium_probability") or 0) >= analysis.get("threshold", 0.5):
+        # A soft photo the classifier still clearly reads as pterygium is kept: flag it, don't hide it.
+        for issue in quality["issues"]:
+            if issue["check"] == "blur" and issue["level"] == "fail":
+                issue["level"] = "warn"
+                issue["message"] = "Photo is a little blurred, but a growth was still detected. Retake a sharper photo if you can."
     quality["issues"].extend(data_issues)
     quality_fail = any(i["level"] == "fail" for i in quality["issues"] if i["check"] in {"resolution", "exposure", "blur", "eye_found"})
     quality["status"] = "fail" if quality_fail else "warn" if quality["issues"] else "ok"
+    logger.info("Screening analysed: models=%s p=%s thr=%s cornea=%s lesion=%s quality=%s",
+                analysis.get("available"), analysis.get("pterygium_probability"), analysis.get("threshold"),
+                grading.get("cornea_found"), grading.get("pterygium_found"), quality["status"])
 
     p = analysis.get("pterygium_probability")
     thr = analysis.get("threshold", 0.5)
