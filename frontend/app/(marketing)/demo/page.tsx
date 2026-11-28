@@ -147,11 +147,11 @@ export default function DemoPage() {
 
             {mode === "camera" && (
               <div className="mt-6 flex flex-col gap-3">
-                <button onClick={() => phoneRef.current?.click()} disabled={busy} className={BTN}>
-                  <Smartphone className="size-3.5" /> Phone camera
-                </button>
                 <button onClick={() => setCameraOpen(true)} disabled={busy} className={BTN}>
-                  <Camera className="size-3.5" /> Webcam / live view
+                  <Camera className="size-3.5" /> Live camera
+                </button>
+                <button onClick={() => phoneRef.current?.click()} disabled={busy} className={BTN}>
+                  <Smartphone className="size-3.5" /> Take photo (on a phone)
                 </button>
                 <input
                   ref={phoneRef}
