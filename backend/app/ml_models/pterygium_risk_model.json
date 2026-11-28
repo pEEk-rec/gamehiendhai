@@ -1,0 +1,187 @@
+{
+  "model": "logistic_regression",
+  "trained_on": "ICMR-EYE SEE pterygium study (Tandon et al., PLoS ONE 2022), figshare 10.6084/m9.figshare.19626003.v1, CC BY 4.0",
+  "trained_at": "2026-11-28",
+  "n_train": 9860,
+  "features": [
+    {
+      "name": "age_years",
+      "label": "Age (years)",
+      "mean": 55.63184584178499,
+      "scale": 10.730724028462301,
+      "coef": 0.2065335283966695,
+      "odds_ratio_per_sd": 1.2294089536371147,
+      "default": 55.0
+    },
+    {
+      "name": "male",
+      "label": "Male",
+      "mean": 0.455578093306288,
+      "scale": 0.4980227848258503,
+      "coef": 0.14036101692824854,
+      "odds_ratio_per_sd": 1.1506891421392023,
+      "default": 0.0
+    },
+    {
+      "name": "coastal",
+      "label": "Lives in a coastal area",
+      "mean": 0.30365111561866126,
+      "scale": 0.4598337912792009,
+      "coef": 0.24737920204674535,
+      "odds_ratio_per_sd": 1.280664651370832,
+      "default": 0.0
+    },
+    {
+      "name": "hilly",
+      "label": "Lives in a hilly area",
+      "mean": 0.3304259634888438,
+      "scale": 0.47036650193366564,
+      "coef": -0.19328200385630584,
+      "odds_ratio_per_sd": 0.8242494998238137,
+      "default": 0.0
+    },
+    {
+      "name": "illiterate",
+      "label": "Cannot read or write",
+      "mean": 0.5070993914807302,
+      "scale": 0.4999495961000502,
+      "coef": 0.16434177876988035,
+      "odds_ratio_per_sd": 1.1786170725550444,
+      "default": 1.0
+    },
+    {
+      "name": "outdoor_work",
+      "label": "Works mainly outdoors",
+      "mean": 0.3856997971602434,
+      "scale": 0.4867601705468418,
+      "coef": 0.16619704126230841,
+      "odds_ratio_per_sd": 1.1808057462570205,
+      "default": 0.0
+    },
+    {
+      "name": "outdoor_years",
+      "label": "Years of outdoor work",
+      "mean": 22.066059837718054,
+      "scale": 14.14998098619229,
+      "coef": -0.1064422835293975,
+      "odds_ratio_per_sd": 0.8990269353255286,
+      "default": 20.0
+    },
+    {
+      "name": "outdoor_hours_day",
+      "label": "Hours outdoors per day",
+      "mean": 3.6008113590263693,
+      "scale": 2.4712900875182795,
+      "coef": 0.16982165372978694,
+      "odds_ratio_per_sd": 1.1850934754706746,
+      "default": 3.5
+    },
+    {
+      "name": "bmi_25_plus",
+      "label": "BMI 25 or more",
+      "mean": 0.26501014198782963,
+      "scale": 0.4413386076828312,
+      "coef": -0.07382732145694827,
+      "odds_ratio_per_sd": 0.9288320693626603,
+      "default": 0.0
+    },
+    {
+      "name": "smoker",
+      "label": "Smokes",
+      "mean": 0.36359026369168357,
+      "scale": 0.48103262242835004,
+      "coef": -0.059191018039008246,
+      "odds_ratio_per_sd": 0.9425267123562916,
+      "default": 0.0
+    },
+    {
+      "name": "kitchen_smoke",
+      "label": "Cooks with wood/biomass smoke",
+      "mean": 0.7032454361054766,
+      "scale": 0.4568274211365761,
+      "coef": 0.0926118242170756,
+      "odds_ratio_per_sd": 1.097035809872075,
+      "default": 1.0
+    },
+    {
+      "name": "gritty_eyes",
+      "label": "Gritty / sandy feeling in eyes",
+      "mean": 0.3339756592292089,
+      "scale": 0.4716311252150607,
+      "coef": 0.07935659670888007,
+      "odds_ratio_per_sd": 1.0825903013852873,
+      "default": 0.0
+    },
+    {
+      "name": "blurred_vision",
+      "label": "Blurred vision",
+      "mean": 0.7768762677484787,
+      "scale": 0.41634064461408604,
+      "coef": -0.0435626808572736,
+      "odds_ratio_per_sd": 0.9573725432784791,
+      "default": 1.0
+    }
+  ],
+  "intercept": -1.987769211947571,
+  "baseline_prevalence": 0.132,
+  "risk_bands": {
+    "moderate": 0.1271,
+    "high": 0.1794
+  },
+  "metrics": {
+    "logistic_regression_cv": {
+      "auc": 0.6438,
+      "brier": 0.1107,
+      "top20_threshold": 0.1794,
+      "top20_sensitivity": 0.3694,
+      "top20_ppv": 0.2439
+    },
+    "gradient_boosting_cv": {
+      "auc": 0.6176,
+      "brier": 0.1131,
+      "top20_threshold": 0.1874,
+      "top20_sensitivity": 0.3418,
+      "top20_ppv": 0.2257
+    }
+  },
+  "data_quality": {
+    "rows_in_file": 43401,
+    "rows_examined_40_plus": 9860,
+    "missing_rate": {
+      "age_years": 0.0,
+      "male": 0.0,
+      "coastal": 0.0,
+      "hilly": 0.0,
+      "illiterate": 0.0,
+      "outdoor_work": 0.0,
+      "outdoor_years": 0.0128,
+      "outdoor_hours_day": 0.0132,
+      "bmi_25_plus": 0.0,
+      "smoker": 0.0,
+      "kitchen_smoke": 0.0,
+      "gritty_eyes": 0.0,
+      "blurred_vision": 0.0
+    },
+    "prevalence": 0.132,
+    "prevalence_by_region": {
+      "plains": 0.1117,
+      "hilly": 0.0905,
+      "coastal": 0.2017
+    },
+    "imputation_medians": {
+      "age_years": 55.0,
+      "male": 0.0,
+      "coastal": 0.0,
+      "hilly": 0.0,
+      "illiterate": 1.0,
+      "outdoor_work": 0.0,
+      "outdoor_years": 20.0,
+      "outdoor_hours_day": 3.5,
+      "bmi_25_plus": 0.0,
+      "smoker": 0.0,
+      "kitchen_smoke": 1.0,
+      "gritty_eyes": 0.0,
+      "blurred_vision": 1.0
+    }
+  }
+}

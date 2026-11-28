@@ -18,3 +18,7 @@ bin-release/
 # information for Eclipse / Flash Builder.
 # Local secrets written by `elevenlabs onboard`
 /.env.local
+
+# Pterygium ML (training env + downloaded datasets)
+ml/.venv/
+ml/data/
