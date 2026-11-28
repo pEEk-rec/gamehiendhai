@@ -14,10 +14,11 @@ $env:FOLLOW_UP_CRON_ENABLED="false"
 ```powershell
 cd frontend
 npm ci            # first time only
-npx next dev --webpack -p 3000
+npm run dev
 ```
-`--webpack` is needed on a slow/offline connection: the default Turbopack mode fails when the Google fonts
-cannot be downloaded; webpack falls back to system fonts. The look of every existing page is unchanged.
+The look of every existing page is unchanged. Needs internet once for the Google fonts (Jost, Cormorant). If the page
+returns a 500 and the log says `next/font/google ... exactly one entry`, the font download timed out: just restart
+`npm run dev`. (`npx next dev --webpack` runs without the fonts but then the typography differs.)
 
 Open **http://localhost:3000/demo**: pick a held-out sample, upload a photo, or use the live camera.
 
