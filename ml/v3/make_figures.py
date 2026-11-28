@@ -178,21 +178,21 @@ def h4():
             "S3": (probe["S3"]["auc"], auc_of(sel(a, source="S3")), auc_of(sel(g2, source="S3"))),
             "S4": (probe["S4"]["auc"], auc_of(sel(a, source="S4", variant="original")), auc_of(sel(g2, source="S4", variant="eye_crop")))}
     fig = new_fig("", "")
-    ax = fig.add_axes([0.06, 0.12, 0.56, 0.70]); w = 0.26
-    for j, (lab, col) in enumerate((("Photo statistics only (no lesion knowledge)", GRAY), ("Model A (production)", BLUE), ("Model G2 (SLID + S3)", ORANGE))):
+    ax = fig.add_axes([0.06, 0.12, 0.56, 0.64]); w = 0.26
+    for j, (lab, col) in enumerate((("Photo statistics only", GRAY), ("Model A (production)", BLUE), ("Model G2 (SLID + S3)", ORANGE))):
         xs = np.arange(3) + (j - 1) * w
         v = [vals[s][j] for s in vals]
         ax.bar(xs, v, width=w * 0.92, color=col, label=lab)
         for x, val in zip(xs, v): ax.text(x, val + 0.012, f"{val:.2f}", ha="center", fontsize=14, color=INK)
     ax.axhline(0.5, color=SUB, ls=(0, (4, 3)), lw=1.5); ax.text(2.55, 0.505, "chance", fontsize=12, color=SUB, ha="right", va="bottom")
     ax.set_xticks(range(3), [f"{s}\nn={probe[s]['n']} ({probe[s]['n_pos']} pos)" for s in vals], fontsize=15, color=INK)
-    ax.set_ylim(0, 1.1); ax.set_ylabel("AUC"); ax.grid(axis="y", color=GRID); ax.set_axisbelow(True); ax.legend(loc="upper center", frameon=False, fontsize=13, ncol=1, bbox_to_anchor=(0.5, 1.0))
-    ax2 = fig.add_axes([0.70, 0.12, 0.26, 0.70])
+    ax.set_ylim(0, 1.1); ax.set_ylabel("AUC"); ax.grid(axis="y", color=GRID); ax.set_axisbelow(True); ax.legend(loc="upper right", frameon=False, fontsize=14, ncol=1, bbox_to_anchor=(1.0, 1.0))
+    ax2 = fig.add_axes([0.70, 0.12, 0.26, 0.64])
     bars = [("original", sanity["mean_p_original"], BLUE), ("lesion\nremoved", sanity["mean_p_lesion_removed"], ORANGE), ("control area\nremoved", sanity["mean_p_control_region_removed"], GRAY)]
     for i, (l, v, c) in enumerate(bars): ax2.bar(i, v, color=c, width=0.65); ax2.text(i, v + 0.015, f"{v:.2f}", ha="center", fontsize=14, color=INK)
     ax2.set_xticks(range(3), [b[0] for b in bars], fontsize=13, color=INK); ax2.set_ylim(0, 1); ax2.set_ylabel("mean P(pterygium) on 25 test lesions"); ax2.grid(axis="y", color=GRID); ax2.set_axisbelow(True)
-    ax2.set_title("Remove the lesion: the score collapses", fontsize=15, color=INK, loc="left")
-    title = f"Photo statistics alone predict pterygium on S3 (AUC {probe['S3']['auc']:.2f}) but not on SLID ({probe['SLID']['auc']:.2f}): we test for shortcuts"
+    ax2.set_title("Remove the lesion: the score collapses", fontsize=14, color=INK, loc="left", pad=10)
+    title = f"Photo statistics alone predict pterygium on S3 (AUC {probe['S3']['auc']:.2f}), far less on SLID ({probe['SLID']['auc']:.2f}): we test for shortcuts"
     set_title(fig, title, "A logistic regression on colour, brightness, border and sharpness only. Within-source group CV. If it scores high, a model can learn the camera instead of the disease.")
     save(fig, "H4_shortcut_audit", title, "Stats-only probe vs model AUC per source, and the lesion-removal test: the model's score depends on the lesion, but S3's classes differ by photo style.",
          ["docs/results/probe_sources.json", "docs/results/sanity_suite.json", "ml/v3/preds/eval_A.csv", "ml/v3/preds/eval_G2.csv", "ml/v3/preds/calibration_slid_A.csv"])
@@ -309,8 +309,29 @@ def h5():
     save(fig, "H5_loso_heatmap", title, "Leave-one-source-out AUC per candidate and held-out source, with the photo-statistics baseline.", ["docs/results/loso_results.json"])
 
 
+# ------------------------------------------------------------------ S1 stress test (supporting)
+def s1():
+    p = RES / "stress_test.json"
+    if not p.exists():
+        PENDING.append("S1_stress_test (needs stress_test.json)"); return
+    d = jload("stress_test.json"); meta = d["_meta"]; names = {"blur": "Blur", "low_light": "Low light", "jpeg": "JPEG compression", "glare": "Glare", "small_eye_in_frame": "Small eye in frame"}
+    cols = {"blur": BLUE, "low_light": ORANGE, "jpeg": AQUA, "glare": MAGENTA, "small_eye_in_frame": GRAY}
+    fig = new_fig("", ""); ax = fig.add_axes([0.07, 0.12, 0.40, 0.64]); ax2 = fig.add_axes([0.56, 0.12, 0.40, 0.64])
+    for c, label in names.items():
+        lv = d[c]; ax.plot([x["level"] for x in lv], [x["auc_all"] for x in lv], "o-", color=cols[c], lw=3, ms=8, label=label)
+        ax2.plot([x["level"] for x in lv], [x["pct_flagged_by_gate"] for x in lv], "o-", color=cols[c], lw=3, ms=8)
+    ax.axhline(0.5, color=SUB, ls=(0, (4, 3)), lw=1.5); ax.set_ylim(0.4, 1.02); ax.set_xticks(range(5), ["clean", "mild", "medium", "strong", "severe"])
+    ax.set_ylabel("AUC on the 182 test photos"); ax.set_title("Model: fine except when the eye is small", fontsize=16, color=INK, loc="left"); ax.grid(color=GRID); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=13, loc="lower left")
+    ax2.set_ylim(-2, 102); ax2.set_xticks(range(5), ["clean", "mild", "medium", "strong", "severe"]); ax2.set_ylabel("% of photos sent to 'retake' by the gate"); ax2.set_title("Gate: catches blur and darkness, misses framing", fontsize=16, color=INK, loc="left"); ax2.grid(color=GRID); ax2.set_axisbelow(True)
+    sm = d["small_eye_in_frame"]; ok = min(x["auc_all"] for c in ("blur", "low_light", "jpeg", "glare") for x in d[c][:4])
+    title = (f"Robust to blur, low light, JPEG and glare (AUC >= {ok:.2f}); fails when the eye is small in the frame "
+             f"(AUC {sm[3]['auc_all']:.2f} at 45% scale) and the gate flags only {sm[3]['pct_flagged_by_gate']:.0f}% of those photos")
+    set_title(fig, title, f"Sealed SLID test fold, production model, {meta['n']} photos ({meta['n_pos']} pterygia). Gate = quality + energy score only (segmenter checks not included).")
+    save(fig, "S1_stress_test", title, "AUC against corruption severity (blur, low light, JPEG, glare, small eye in frame) and the share of photos the gate sends to retake.", ["docs/results/stress_test.json", "ml/v3/preds/stress_A.csv"])
+
+
 def main() -> None:
-    for fn in (h1, h2, h3, h4, h5, h6, h7, h8):
+    for fn in (h1, h2, h3, h4, h5, h6, h7, h8, s1):
         try:
             fn()
         except Exception as e:  # one broken figure must not stop the others

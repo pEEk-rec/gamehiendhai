@@ -28,4 +28,7 @@ S4 stays sealed: reported once, at the end. Production models change only if the
 - **Camp simulation guard**: slit-lamp numbers apply to the validated path only; the phone path is simulated as shadow mode (everyone goes to doctor review) and shows the workload.
 - Next numbers wanted: G3 lesion IoU vs production, YOLO eye-found rate on S3/S4, pool audit counts after grouping copies.
 
+### Finding 05:00 (stress test)
+Model A is robust to blur / low light / JPEG / glare (AUC >= 0.97 up to strong) but collapses when the eye is small in the frame (0.93 at 60% scale, 0.73 at 45%, 0.55 at 30%), and the trust gate flags only 0-3% of those photos (it flags 100% of blurred/dark ones the model could still read). => add an **eye-size check** to the trust gate once YOLO gives an eye box ("eye too small: move closer" below a measured fraction of the frame) and re-run the stress test; revisit the blur threshold (conservative).
+
 Parked (not forgotten): stress test (mandatory in the final plan), repeatability, risk-model retrain, edge/PWA, G1 folds 2-4, fold-1 calibration refresh.
