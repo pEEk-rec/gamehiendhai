@@ -35,3 +35,14 @@ __pycache__/
 
 # Local backend env
 backend/.env
+
+# ML work (local only)
+ml/.venv_mp/
+ml/.venv_yolo/
+ml/v3/runs/
+ml/v3/*.log
+ml/v3/testset_v3_run*.json
+ml/v3/acceptance6.txt
+backend/data/
+docs/results/*.jpg
+docs/results/*.png
