@@ -4,12 +4,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { Camera, ClipboardList, LayoutDashboard, LogOut } from "lucide-react";
+import { Camera, ClipboardList, LayoutDashboard, LogOut, Users } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
 import { cn } from "@/lib/utils";
 
 const nav = [
   { href: "/asha", label: "Home", icon: LayoutDashboard, match: (p: string) => p === "/asha" },
+  { href: "/asha/patients", label: "Patients", icon: Users, match: (p: string) => p.startsWith("/asha/patients") },
   { href: "/asha/screen", label: "New screening", icon: Camera, match: (p: string) => p.startsWith("/asha/screen") && !p.startsWith("/asha/screenings") },
   { href: "/asha/screenings", label: "Screenings", icon: ClipboardList, match: (p: string) => p.startsWith("/asha/screenings") },
 ];
@@ -22,7 +23,7 @@ export default function AshaLayout({ children }: { children: React.ReactNode }) 
 
   useEffect(() => {
     if (access === "signin") router.replace("/asha-signIn");
-    if (access === "forbidden") router.replace(user?.role === "patient" ? "/patient" : user?.role === "ngo" ? "/ngo/dashboard" : "/dashboard");
+    if (access === "forbidden") router.replace(user?.role === "patient" ? "/patient" : "/dashboard");
   }, [access, router, user?.role]);
 
   if (access !== "allow") {
@@ -63,7 +64,7 @@ export default function AshaLayout({ children }: { children: React.ReactNode }) 
 
       <main className="mx-auto max-w-6xl px-4 py-5">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden grid grid-cols-3 border-t border-border bg-background md:hidden" aria-label="ASHA navigation">
+      <nav className="fixed inset-x-0 bottom-0 z-30 print:hidden grid grid-cols-4 border-t border-border bg-background md:hidden" aria-label="ASHA navigation">
         {nav.map((n) => (
           <Link key={n.href} href={n.href} className={cn("flex flex-col items-center gap-0.5 py-2.5 text-[11px]", n.match(pathname) ? "font-medium text-foreground" : "text-muted-foreground")}>
             <n.icon className="size-5" />

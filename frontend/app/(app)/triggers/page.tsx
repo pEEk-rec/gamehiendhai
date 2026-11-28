@@ -106,9 +106,6 @@ export default function TriggersPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link href="/triggers/blood">
-            <Button variant="outline">Blood Campaign</Button>
-          </Link>
           <Link href="/workflow">
             <Button>
               <Plus className="size-4" />

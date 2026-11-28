@@ -52,7 +52,7 @@ export function Hero() {
               >
                 <span className="h-px w-8 bg-[#6E6057]" />
                 <p className="text-[11px] font-medium tracking-[0.22em] uppercase text-[#6E6057]">
-                  Early Pterygium Screening
+                  AI-Assisted Pterygium Screening
                 </p>
               </div>
 
@@ -64,11 +64,9 @@ export function Hero() {
                   textShadow: "0 1px 0 rgba(255,255,255,0.28)",
                 }}
               >
-                The sun leaves a mark.
+                <span className="whitespace-nowrap">See the signs.</span>
                 <br />
-                <em className="italic text-[#5E5149]">We catch it</em>
-                <br />
-                before it spreads.
+                <em className="italic whitespace-nowrap text-[#5E5149]">Save your sight.</em>
               </h1>
 
               {/* Animated hairline */}
@@ -82,9 +80,10 @@ export function Hero() {
                 className="fade-in-up mt-8 max-w-sm text-[15px] font-medium leading-[1.75] text-[#5E5149]"
                 style={{ animationDelay: "0.6s" }}
               >
-                Farmers, fishermen and outdoor labourers are screened by ASHA workers with
-                one phone photo and a 3-minute questionnaire. CareSync grades the growth,
-                explains why, and sends urgent cases to the nearest eye doctor.
+                CareSync AI enables ASHA workers to screen high-risk outdoor workers using a
+                single smartphone image and a brief risk assessment. Every case is graded with
+                a clear rationale, and urgent findings are referred directly to the nearest
+                ophthalmologist.
               </p>
             </div>
 
@@ -98,7 +97,7 @@ export function Hero() {
                   className="inline-flex items-center gap-3 group"
                 >
                   <span className="text-[13px] tracking-[0.08em] uppercase text-[#2C2420] border-b border-[#2C2420] pb-0.5 transition-all duration-300 group-hover:border-transparent group-hover:text-[#8C7B70]">
-                    Start screening
+                    Begin screening
                   </span>
                   <svg
                     className="h-4 w-4 text-[#2C2420] transition-transform duration-300 group-hover:translate-x-1"
@@ -114,16 +113,16 @@ export function Hero() {
                   href="/signIn"
                   className="text-[13px] tracking-[0.08em] uppercase text-[#6E6057] hover:text-[#2C2420] transition-colors duration-300"
                 >
-                  For eye doctors
+                  Ophthalmologist login
                 </Link>
               </div>
 
               {/* Bottom stats strip */}
               <div className="mt-10 grid grid-cols-3 border-t border-[#E8E2D9] pt-6">
                 {[
-                  { value: "13.2%", label: "Rural adults 40+ affected" },
-                  { value: "20.3%", label: "In coastal regions" },
-                  { value: "3 min", label: "Per screening" },
+                  { value: "13.2%", label: "Prevalence, rural adults 40+" },
+                  { value: "20.3%", label: "Prevalence, coastal regions" },
+                  { value: "3 min", label: "Average screening time" },
                 ].map((stat) => (
                   <div key={stat.label} className="pr-4">
                     <p className="font-serif text-2xl text-[#2C2420]">{stat.value}</p>

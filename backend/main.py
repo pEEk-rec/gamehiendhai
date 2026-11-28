@@ -12,7 +12,6 @@ logging.basicConfig(
 )
 
 from app.api.endpoints import router, start_follow_up_scheduler
-from app.api.ngo_endpoints import router as ngo_router
 from app.api.asha_endpoints import router as asha_router
 from app.services import postgres_service as db
 
@@ -32,6 +31,8 @@ app.add_middleware(
         "http://localhost:3001",
         "http://127.0.0.1:3000",
         "http://127.0.0.1:3001",
+        "http://localhost:3010",
+        "http://127.0.0.1:3010",
         "https://care-sync-ai-delta.vercel.app",
     ],
     allow_origin_regex=r"https://.*\.vercel\.app",
@@ -44,7 +45,6 @@ app.add_middleware(
 # Routes
 # ---------------------------------------------------------------------------
 app.include_router(router, prefix="/api")
-app.include_router(ngo_router, prefix="/api")
 app.include_router(asha_router, prefix="/api")
 
 

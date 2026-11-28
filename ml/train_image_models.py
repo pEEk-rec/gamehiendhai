@@ -8,8 +8,8 @@ The segmenter's cornea/pupil/pterygium map drives the clinical grade (how far th
 reaches from the limbus toward the pupil) and an encroachment estimate in mm, using the
 average corneal diameter (11.7 mm) as the scale. See backend/app/services/pterygium_grading.py.
 
-Fold 0 is held out for evaluation; the final models are trained on folds 1-4 only, so the
-reported numbers are honest held-out numbers.
+One fold (default 0, --val-fold) is held out for evaluation; the final models are trained on
+the other folds only, so the reported numbers are honest held-out numbers.
 
 Heavy colour / blur / JPEG / crop augmentation is applied because SLID is slit-lamp imagery
 and the app is used with phone cameras. This narrows, but does not remove, the domain gap:
@@ -26,6 +26,7 @@ import io
 import json
 import random
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -49,6 +50,9 @@ MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 CLS_SIZE = 224
 SEG_W, SEG_H = 384, 288
 OUT_DIR = ROOT / "backend/app/ml_models"
+VAL_FOLD = "0"
+BACKBONE = "mobilenet"
+WORKERS = 4
 
 
 def pick_device() -> torch.device:
@@ -103,19 +107,23 @@ class ClsDataset(Dataset):
 
 
 def build_classifier() -> nn.Module:
+    if BACKBONE == "resnet18":
+        m = models.resnet18(weights=models.ResNet18_Weights.IMAGENET1K_V1)
+        m.fc = nn.Linear(m.fc.in_features, len(CLASSES))
+        return m
     m = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.IMAGENET1K_V1)
     m.classifier[3] = nn.Linear(m.classifier[3].in_features, len(CLASSES))
     return m
 
 
 def train_classifier(data: Path, rows: list[dict], device: torch.device, epochs: int) -> tuple[nn.Module, dict]:
-    train_rows = [r for r in rows if r["fold"] != "0"]
-    val_rows = [r for r in rows if r["fold"] == "0"]
+    train_rows = [r for r in rows if r["fold"] != VAL_FOLD]
+    val_rows = [r for r in rows if r["fold"] == VAL_FOLD]
     counts = {c: sum(r["label"] == c for r in train_rows) for c in CLASSES}
     weights = [1.0 / counts[r["label"]] for r in train_rows]
     sampler = WeightedRandomSampler(weights, num_samples=len(train_rows), replacement=True)
-    tl = DataLoader(ClsDataset(data, train_rows, True), batch_size=32, sampler=sampler, num_workers=4, persistent_workers=True)
-    vl = DataLoader(ClsDataset(data, val_rows, False), batch_size=64, num_workers=4)
+    tl = DataLoader(ClsDataset(data, train_rows, True), batch_size=32, sampler=sampler, num_workers=WORKERS, persistent_workers=WORKERS > 0)
+    vl = DataLoader(ClsDataset(data, val_rows, False), batch_size=64, num_workers=WORKERS)
 
     model = build_classifier().to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-4)
@@ -160,9 +168,10 @@ def cls_metrics(probs: np.ndarray, ys: np.ndarray, val_rows: list[dict]) -> dict
         "auc_pterygium_vs_rest": round(float(roc_auc_score(is_pt, p)), 4),
         "operating_points": {},
     }
-    # Screening favours sensitivity: report a few thresholds, pick the one with sens >= 0.90.
-    chosen = 0.5
-    for t in [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
+    # Screening favours sensitivity: keep the highest threshold that still reaches 85%
+    # sensitivity on the held-out fold (ml/calibrate_threshold.py refines this later).
+    chosen = 0.05
+    for t in [0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7]:
         pred = p >= t
         sens = float((pred & (is_pt == 1)).sum() / max(1, is_pt.sum()))
         spec = float((~pred & (is_pt == 0)).sum() / max(1, (is_pt == 0).sum()))
@@ -172,7 +181,7 @@ def cls_metrics(probs: np.ndarray, ys: np.ndarray, val_rows: list[dict]) -> dict
             "specificity": round(spec, 4),
             "pinguecula_false_positive_rate": round(ping_fp, 4),
         }
-        if sens >= 0.90:
+        if sens >= 0.85:
             chosen = t
     out["chosen_threshold"] = chosen
     return out
@@ -210,7 +219,32 @@ class SegDataset(Dataset):
         return self.norm(img), torch.from_numpy(np.array(mask, dtype=np.int64))
 
 
+class ResNetSeg(nn.Module):
+    """ResNet-18 encoder + light FPN decoder. Returns {"out": logits} like torchvision models."""
+
+    def __init__(self, n_classes: int):
+        super().__init__()
+        r = models.resnet18(weights=models.ResNet18_Weights.IMAGENET1K_V1)
+        self.stem = nn.Sequential(r.conv1, r.bn1, r.relu, r.maxpool)
+        self.l1, self.l2, self.l3, self.l4 = r.layer1, r.layer2, r.layer3, r.layer4
+        self.lat = nn.ModuleList([nn.Conv2d(c, 96, 1) for c in (64, 128, 256, 512)])
+        self.head = nn.Sequential(nn.Conv2d(96, 96, 3, padding=1), nn.BatchNorm2d(96), nn.ReLU(inplace=True), nn.Conv2d(96, n_classes, 1))
+
+    def forward(self, x):
+        h, w = x.shape[-2:]
+        f1 = self.l1(self.stem(x))
+        f2 = self.l2(f1)
+        f3 = self.l3(f2)
+        f4 = self.l4(f3)
+        y = self.lat[3](f4)
+        for lat, f in ((self.lat[2], f3), (self.lat[1], f2), (self.lat[0], f1)):
+            y = F.interpolate(y, size=f.shape[-2:], mode="bilinear", align_corners=False) + lat(f)
+        return {"out": F.interpolate(self.head(y), size=(h, w), mode="bilinear", align_corners=False)}
+
+
 def build_segmenter() -> nn.Module:
+    if BACKBONE == "resnet18":
+        return ResNetSeg(len(SEG_CLASSES))
     return models.segmentation.lraspp_mobilenet_v3_large(
         weights=None,
         weights_backbone=models.MobileNet_V3_Large_Weights.IMAGENET1K_V1,
@@ -231,13 +265,13 @@ class SegExport(nn.Module):
 
 def train_segmenter(data: Path, rows: list[dict], device: torch.device, epochs: int) -> tuple[nn.Module, dict]:
     rows = [r for r in rows if r["has_anatomy"] == "1"]
-    train_rows = [r for r in rows if r["fold"] != "0"]
-    val_rows = [r for r in rows if r["fold"] == "0"]
+    train_rows = [r for r in rows if r["fold"] != VAL_FOLD]
+    val_rows = [r for r in rows if r["fold"] == VAL_FOLD]
     # Oversample pterygium images so the small lesion class is seen often.
     weights = [6.0 if r["label"] == "pterygium" else 1.0 for r in train_rows]
     sampler = WeightedRandomSampler(weights, num_samples=len(train_rows), replacement=True)
-    tl = DataLoader(SegDataset(data, train_rows, True), batch_size=16, sampler=sampler, num_workers=4, persistent_workers=True)
-    vl = DataLoader(SegDataset(data, val_rows, False), batch_size=16, num_workers=4)
+    tl = DataLoader(SegDataset(data, train_rows, True), batch_size=16, sampler=sampler, num_workers=WORKERS, persistent_workers=WORKERS > 0)
+    vl = DataLoader(SegDataset(data, val_rows, False), batch_size=16, num_workers=WORKERS)
 
     model = build_segmenter().to(device)
     class_w = torch.tensor([1.0, 1.0, 3.0, 1.5], device=device)
@@ -245,6 +279,7 @@ def train_segmenter(data: Path, rows: list[dict], device: torch.device, epochs: 
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=1e-3, total_steps=epochs * len(tl))
     best, best_state = -1.0, None
     for ep in range(epochs):
+        t0 = time.time()
         model.train()
         for x, y in tl:
             x, y = x.to(device), y.to(device)
@@ -255,7 +290,7 @@ def train_segmenter(data: Path, rows: list[dict], device: torch.device, epochs: 
             sched.step()
         ious = seg_iou(model, vl, device)
         score = float(np.mean(ious[1:]))
-        print(f"[seg] epoch {ep + 1}/{epochs} IoU cornea={ious[1]:.3f} pterygium={ious[2]:.3f} pupil={ious[3]:.3f}", flush=True)
+        print(f"[seg] epoch {ep + 1}/{epochs} ({time.time() - t0:.0f}s) IoU cornea={ious[1]:.3f} pterygium={ious[2]:.3f} pupil={ious[3]:.3f}", flush=True)
         if score >= best:
             best, best_state = score, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     model.load_state_dict(best_state)
@@ -329,7 +364,13 @@ def main() -> None:
     parser.add_argument("--cls-epochs", type=int, default=18)
     parser.add_argument("--seg-epochs", type=int, default=22)
     parser.add_argument("--only", choices=["cls", "seg"], default=None)
+    parser.add_argument("--val-fold", default="0", help="fold held out for evaluation (0-4)")
+    parser.add_argument("--backbone", choices=["mobilenet", "resnet18"], default="mobilenet")
+    parser.add_argument("--note", default="", help="free-text note stored with the metrics")
+    parser.add_argument("--workers", type=int, default=4, help="DataLoader workers (0 is often fastest on macOS)")
     args = parser.parse_args()
+    global VAL_FOLD, BACKBONE, WORKERS
+    VAL_FOLD, BACKBONE, WORKERS = args.val_fold, args.backbone, args.workers
 
     random.seed(42)
     np.random.seed(42)
@@ -347,6 +388,9 @@ def main() -> None:
         "domain_note": "Trained on slit-lamp photos with phone-style augmentation; requires validation on local smartphone field images.",
         "mean": MEAN,
         "std": STD,
+        "backbone": BACKBONE,
+        "val_fold": VAL_FOLD,
+        "note": args.note,
     })
 
     if args.only in (None, "cls"):

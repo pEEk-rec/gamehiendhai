@@ -45,7 +45,7 @@ export default function AshaSignUp() {
     setFieldErrors({});
     try {
       startSession(await ashaRegister({ ...form, ...(coords || {}) }));
-      router.push("/asha");
+      router.replace("/asha");
     } catch (err) {
       if (err instanceof AshaApiError) setFieldErrors(err.fieldErrors);
       setError(err instanceof Error ? err.message : "Registration failed");

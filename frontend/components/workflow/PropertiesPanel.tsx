@@ -37,16 +37,6 @@ const SELECT_FIELDS: Record<string, { label: string; value: string }[]> = {
   operator: OPERATOR_OPTIONS,
   priority: PRIORITY_OPTIONS,
   urgency: URGENCY_OPTIONS,
-  blood_type: [
-    { value: 'A+', label: 'A+' },
-    { value: 'A-', label: 'A-' },
-    { value: 'B+', label: 'B+' },
-    { value: 'B-', label: 'B-' },
-    { value: 'AB+', label: 'AB+' },
-    { value: 'AB-', label: 'AB-' },
-    { value: 'O+', label: 'O+' },
-    { value: 'O-', label: 'O-' },
-  ],
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -70,10 +60,6 @@ const FIELD_LABELS: Record<string, string> = {
   due_date: 'Due Date',
   risk_level: 'Risk Level',
   lab_result_summary: 'Lab Result Summary',
-  blood_type: 'Blood Type',
-  recipient_name: 'Recipient Name',
-  patient_location: 'Recipient Location',
-  batch_size: 'Batch Size',
 };
 
 const FIELD_PLACEHOLDERS: Record<string, string> = {
@@ -94,9 +80,6 @@ const FIELD_PLACEHOLDERS: Record<string, string> = {
   due_date: 'YYYY-MM-DD',
   risk_level: 'low, medium, or high',
   lab_result_summary: 'Summary for the AI call agent...',
-  recipient_name: 'Who needs the blood?',
-  patient_location: 'lat,lng or area text',
-  batch_size: 'Default 3',
 };
 
 interface Props {

@@ -96,6 +96,54 @@ async def asha_me(worker=Depends(require_asha)):
     return svc._jsonable(svc._worker_public(worker))
 
 
+# --- patients -----------------------------------------------------------------
+
+
+class PatientIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    phone: str | None = Field(default=None, max_length=20)
+    age: int | None = None
+    sex: str | None = Field(default=None, max_length=10)
+    village: str | None = Field(default=None, max_length=120)
+    occupation: str | None = Field(default=None, max_length=120)
+    latitude: float | None = None
+    longitude: float | None = None
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+@router.get("/asha/patients")
+async def asha_patients(
+    q: str | None = Query(default=None, max_length=100),
+    severity: str | None = Query(default=None),
+    worker=Depends(require_asha),
+):
+    return await run_in_threadpool(lambda: svc.list_patients(str(worker["id"]), q, severity))
+
+
+@router.post("/asha/patients", status_code=201)
+async def asha_create_patient(body: PatientIn, worker=Depends(require_asha)):
+    try:
+        return await run_in_threadpool(lambda: svc.create_patient(worker, body.model_dump()))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.get("/asha/patients/{patient_id}")
+async def asha_get_patient(patient_id: str, worker=Depends(require_asha)):
+    try:
+        return await run_in_threadpool(lambda: svc.get_patient(str(worker["id"]), patient_id))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.put("/asha/patients/{patient_id}")
+async def asha_update_patient(patient_id: str, body: PatientIn, worker=Depends(require_asha)):
+    try:
+        return await run_in_threadpool(lambda: svc.update_patient(worker, patient_id, body.model_dump()))
+    except AshaError as exc:
+        return _err(exc)
+
+
 # --- screening ----------------------------------------------------------------
 
 

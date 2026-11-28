@@ -99,36 +99,6 @@ def doctor_id(test_database):
     return str(row[0])
 
 
-def _make_ngo(client, label: str) -> dict:
-    from app.services import ngo_service
-
-    suffix = uuid.uuid4().hex[:8]
-    org = ngo_service.create_ngo_organization(f"{label} {suffix}", city="Hubli")
-    email = f"{label.lower().replace(' ', '')}-{suffix}@example.org"
-    password = "correct-horse-battery"
-    ngo_service.create_ngo_user(str(org["id"]), email=email, password=password, username=f"{label} Staff")
-    resp = client.post("/api/ngo/auth/login", json={"email": email, "password": password})
-    assert resp.status_code == 200, resp.text
-    token = resp.json()["token"]
-    return {
-        "ngo_id": str(org["id"]),
-        "email": email,
-        "password": password,
-        "token": token,
-        "headers": {"Authorization": f"Bearer {token}"},
-    }
-
-
-@pytest.fixture()
-def ngo_a(client):
-    return _make_ngo(client, "NGO A")
-
-
-@pytest.fixture()
-def ngo_b(client):
-    return _make_ngo(client, "NGO B")
-
-
 @pytest.fixture()
 def db_conn(test_database):
     with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as conn:
