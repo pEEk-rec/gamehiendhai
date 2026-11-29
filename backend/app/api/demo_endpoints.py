@@ -134,6 +134,16 @@ async def demo_analyze(image: UploadFile = File(...)):
     return JSONResponse(status_code=200 if res.get("ok") else 422, content=res)
 
 
+@router.post("/demo/preview")
+async def demo_preview(image: UploadFile = File(...)):
+    """Live check of one camera frame for the public demo (same as /asha/preview; nothing is saved)."""
+    data = await image.read()
+    try:
+        return await run_in_threadpool(svc.preview_frame, data)
+    except svc.AshaError as exc:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.as_detail()})
+
+
 @router.get("/demo/performance")
 async def demo_performance():
     """Held-out test metrics (from training) + measured inference latency of the analyses run on this server."""

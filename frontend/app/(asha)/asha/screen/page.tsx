@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Check, MapPin, Search, Smartphone, Upload, UserPlus, X } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
-import { AshaApiError, createScreening, getPatient, listPatients, type Patient, type PatientListItem } from "@/services/asha-api";
+import { AshaApiError, createScreening, getPatient, listPatients, previewFrame, type Patient, type PatientListItem } from "@/services/asha-api";
 import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, inputClass } from "@/components/asha/ui";
 import { PatientFields, emptyPatient, toPatientInput, validatePatient } from "@/components/asha/patient-form";
 import { PipelineProgress, PIPELINE_PREVIEW } from "@/components/asha/result";
@@ -27,6 +27,7 @@ export default function NewScreeningPage() {
 
 function NewScreening() {
   const { token, user, logout } = useLocalAuth();
+  const livePreview = useCallback((frame: Blob, signal: AbortSignal) => previewFrame(token || "", frame, signal), [token]);
   const router = useRouter();
   const params = useSearchParams();
   const [step, setStep] = useState(0);
@@ -357,7 +358,7 @@ function NewScreening() {
             {cameraOpen ? (
               <CameraCapture
                 eye={eye}
-                token={token || ""}
+                analyze={livePreview}
                 onCapture={(file) => { setPhoto(file); setCameraOpen(false); }}
                 onClose={() => setCameraOpen(false)}
               />

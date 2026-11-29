@@ -317,6 +317,13 @@ export function previewFrame(token: string, frame: Blob, signal?: AbortSignal) {
   return request<FramePreview>("/asha/preview", { method: "POST", body: fd, signal }, token);
 }
 
+// Same live check for the public demo page (no ASHA login).
+export function previewDemoFrame(frame: Blob, signal?: AbortSignal) {
+  const fd = new FormData();
+  fd.append("image", frame, "frame.jpg");
+  return request<FramePreview>("/demo/preview", { method: "POST", body: fd, signal });
+}
+
 export const referScreening = (token: string, id: string, doctorId?: string) =>
   request<Referral & { doctor: EyeDoctor }>(`/asha/screenings/${id}/refer`, json({ doctor_id: doctorId || null }), token);
 

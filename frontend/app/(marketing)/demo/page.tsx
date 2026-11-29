@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Shuffle, Smartphone, Upload } from "lucide-react";
 import { CameraCapture } from "@/components/asha/camera-capture";
+import { previewDemoFrame } from "@/services/asha-api";
 
 // On a phone opened via the laptop's address, "localhost" would be the phone itself: use the page's own host.
 const API_URL =
@@ -185,6 +186,7 @@ export default function DemoPage() {
       {cameraOpen && (
         <CameraCapture
           eye="right"
+          analyze={previewDemoFrame}
           onClose={() => setCameraOpen(false)}
           onCapture={(file) => {
             setCameraOpen(false);

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Loader2, RefreshCw, Smartphone, X } from "lucide-react";
-import { previewFrame, type FramePreview } from "@/services/asha-api";
+import type { FramePreview } from "@/services/asha-api";
 
 // Live camera capture for the eye photo.
 //
@@ -23,12 +23,13 @@ const PREVIEW_SIDE = 640;
 
 type Props = {
   eye: string;
-  token: string;
+  // Runs the screening models on one live frame; omit to turn the live check off.
+  analyze?: (frame: Blob, signal: AbortSignal) => Promise<FramePreview>;
   onCapture: (file: File) => void;
   onClose: () => void;
 };
 
-export function CameraCapture({ eye, token, onCapture, onClose }: Props) {
+export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
@@ -111,7 +112,7 @@ export function CameraCapture({ eye, token, onCapture, onClose }: Props) {
 
   // Live analysis loop: one frame at a time, waiting for each answer.
   useEffect(() => {
-    if (!ready || error || !token) return;
+    if (!ready || error || !analyze) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const ctrl = new AbortController();
@@ -126,7 +127,7 @@ export function CameraCapture({ eye, token, onCapture, onClose }: Props) {
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.85));
       if (blob && !stopped) {
         try {
-          const result = await previewFrame(token, blob, ctrl.signal);
+          const result = await analyze(blob, ctrl.signal);
           if (!stopped) { setPreview(result); setPreviewError(false); }
         } catch {
           if (!stopped) setPreviewError(true);
@@ -136,7 +137,7 @@ export function CameraCapture({ eye, token, onCapture, onClose }: Props) {
     };
     timer = setTimeout(tick, 300);
     return () => { stopped = true; ctrl.abort(); clearTimeout(timer); setPreview(null); };
-  }, [ready, error, token, deviceId]);
+  }, [ready, error, analyze, deviceId]);
 
   const capture = () => {
     const video = videoRef.current;
@@ -217,7 +218,7 @@ export function CameraCapture({ eye, token, onCapture, onClose }: Props) {
         </div>
       )}
 
-      {ready && !error && <LiveVerdict preview={preview} failed={previewError} />}
+      {ready && !error && analyze && <LiveVerdict preview={preview} failed={previewError} />}
 
       {!hasPhone && !error && (
         <p className="text-xs text-muted-foreground">
