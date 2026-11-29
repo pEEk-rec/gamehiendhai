@@ -166,9 +166,35 @@ async def create_screening(
         return _err(AshaError(422, "validation_error", "payload must be a JSON object"))
     data = await image.read()
     try:
-        return await run_in_threadpool(svc.run_screening, worker, form, data)
+        res = await run_in_threadpool(svc.run_screening, worker, form, data)
     except AshaError as exc:
         return _err(exc)
+    # v3 block (ADDITIVE, docs/FRONTEND_LIVE_DEMO.md): the same models + decision layer as /api/demo/analyze, i.e. deployment mode, trust gate,
+    # tier, reasons, LimbusScan. Phone screenings run in shadow mode unless the form says "deployment_mode": "validated" (slit-lamp clinic).
+    # Nothing stored or returned before changes; on any error the block is null and the screening is unaffected.
+    if isinstance(res, dict):
+        try:
+            res["v3"] = await run_in_threadpool(_v3_block, form, data)
+        except Exception:
+            import logging
+            logging.getLogger(__name__).warning("v3 block failed", exc_info=True)
+            res["v3"] = None
+    return res
+
+
+def _v3_block(form: dict[str, Any], data: bytes) -> dict[str, Any] | None:
+    from app.api.demo_endpoints import analyze_bytes
+    answers = form.get("answers") or {}
+    band = (svc.score_risk(answers) or {}).get("band")
+    mode = form.get("deployment_mode") if form.get("deployment_mode") in ("validated", "shadow") else "shadow"
+    sym = form.get("symptoms") if isinstance(form.get("symptoms"), list) else []
+    r = analyze_bytes(data, {"mode": mode, "eye_side": form.get("eye") if form.get("eye") in ("left", "right") else None,
+                             "symptoms": [str(s) for s in sym], "blurred_vision": svc._flag(answers.get("blurred_vision")) == 1.0,
+                             "exposure_band": "high" if band == "high" else ("low" if band else None)})
+    if not r.get("ok"):
+        return None
+    r.pop("images", None)  # the screening already returns its own photo / overlay images
+    return r
 
 
 @router.get("/asha/screenings")
