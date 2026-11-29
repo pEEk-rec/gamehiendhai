@@ -9,7 +9,7 @@ import { CameraCapture } from "@/components/asha/camera-capture";
 import { previewDemoFrame } from "@/services/asha-api";
 import { apiBase } from "@/lib/api-base";
 import type { DeploymentMode, Symptom, V3Decision } from "@/services/v3";
-import { DeploymentNotice, DoctorFeedback, LimbusScanPanel, RetakeCard, ShadowCounter, V3Summary } from "@/components/v3-result";
+import { BackendScores, DeploymentNotice, DoctorFeedback, LimbusScanPanel, RetakeCard, ShadowCounter, V3Summary } from "@/components/v3-result";
 
 // On a phone opened via the laptop's address, calls go through this site (see lib/api-base.ts).
 const API_URL = apiBase();
@@ -288,6 +288,8 @@ function ResultView({ r, truth, onRetake, onFeedback }: { r: Result; truth: Trut
           {v.case_id && <DoctorFeedback caseId={v.case_id} onSent={onFeedback} />}
         </>
       )}
+
+      <BackendScores r={r as unknown as Record<string, unknown>} />
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E8E2D9] pt-4 text-[12px] text-[#8C7B70]">
         <span>

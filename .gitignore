@@ -39,6 +39,7 @@ backend/.env
 # ML work (local only)
 ml/.venv*/
 backend/data/
+backend/results/
 
 # ML outputs: values, logs and metrics are committed; model weights are not (production models live in backend/app/ml_models)
 ml/v3/runs/**/*.pt

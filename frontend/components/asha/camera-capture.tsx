@@ -49,6 +49,7 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
   const [previewError, setPreviewError] = useState(false);
   const [videoSize, setVideoSize] = useState<[number, number]>([0, 0]);
   const guide = guideStatus(analyze ? preview : null, videoSize);
+  const view = videoSize[0] ? eyeCrop(null, videoSize) : null;
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -233,7 +234,8 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
       {error ? (
         <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
       ) : (
-        <div className="relative overflow-hidden rounded-lg bg-black">
+        // Only the eye area of the camera is shown (the same box a photo is cut to), not the whole tall frame.
+        <div className="relative overflow-hidden rounded-lg bg-black" style={{ aspectRatio: view ? `${view[2]} / ${view[3]}` : "4 / 3" }}>
           <video
             ref={videoRef}
             autoPlay
@@ -243,13 +245,16 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
               setVideoSize([e.currentTarget.videoWidth, e.currentTarget.videoHeight]);
               setReadyId(deviceId);
             }}
-            className="max-h-[70vh] w-full object-contain"
+            className="absolute h-auto max-w-none"
+            style={view
+              ? { width: `${(videoSize[0] / view[2]) * 100}%`, left: `${(-view[0] / view[2]) * 100}%`, top: `${(-view[1] / view[3]) * 100}%` }
+              : { width: "100%", left: 0, top: 0 }}
           />
-          {ready && videoSize[0] > 0 && (
-            // Same box as object-contain, so fractions map onto the picture.
+          {ready && view && (
+            // The viewBox is the visible part of the frame, so fractions still map onto the picture.
             <svg
               className="pointer-events-none absolute inset-0 h-full w-full"
-              viewBox={`0 0 ${videoSize[0]} ${videoSize[1]}`}
+              viewBox={view.join(" ")}
               preserveAspectRatio="xMidYMid meet"
               aria-hidden
             >

@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
-from app.services import eye_detector, eye_localize, limbus_scan, shadow_log, v3_decision
+from app.services import eye_detector, eye_localize, limbus_scan, result_files, shadow_log, v3_decision
 from app.services import eye_screening_service as svc
 
 router = APIRouter(tags=["demo"])
@@ -228,6 +228,10 @@ async def demo_analyze(
     opts = {"mode": mode, "exposure_band": exposure_band or None, "previous_mm": previous_mm, "blurred_vision": _opt_bool(blurred_vision),
             "eye_side": eye_side or None, "symptoms": sym}
     res = await run_in_threadpool(analyze_bytes, data, opts)
+    try:  # numbered copy of the raw model scores (backend/results/resN.json)
+        res["result_file"] = await run_in_threadpool(lambda: result_files.write(source="demo", image_bytes=data, analysis=res, options=opts))
+    except Exception:
+        res["result_file"] = None
     return JSONResponse(status_code=200 if res.get("ok") else 422, content=res)
 
 

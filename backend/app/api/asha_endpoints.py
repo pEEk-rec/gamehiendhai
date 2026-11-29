@@ -190,13 +190,26 @@ async def create_screening(
     if isinstance(res, dict):
         try:
             res["v3"] = await run_in_threadpool(_v3_block, form, data)
-            if res["v3"] and res.get("id"):
-                await run_in_threadpool(svc.attach_v3, str(res["id"]), res["v3"])
-                res.setdefault("image_result", {})["v3"] = res["v3"]
         except Exception:
             import logging
             logging.getLogger(__name__).warning("v3 block failed", exc_info=True)
             res["v3"] = None
+        try:  # numbered copy of the raw model scores (backend/results/resN.json); the name is stored with the v3 block
+            from app.services import result_files
+            res["result_file"] = await run_in_threadpool(lambda: result_files.write(
+                source="asha_screening", image_bytes=data, analysis=res.get("v3"), screening=res,
+                options={"eye": form.get("eye"), "deployment_mode": (res.get("v3") or {}).get("deployment_mode"), "symptoms": form.get("symptoms")}))
+        except Exception:
+            res["result_file"] = None
+        if res["v3"]:
+            res["v3"]["result_file"] = res["result_file"]
+            try:
+                if res.get("id"):
+                    await run_in_threadpool(svc.attach_v3, str(res["id"]), res["v3"])
+                res.setdefault("image_result", {})["v3"] = res["v3"]
+            except Exception:
+                import logging
+                logging.getLogger(__name__).warning("storing the v3 block failed", exc_info=True)
     return res
 
 

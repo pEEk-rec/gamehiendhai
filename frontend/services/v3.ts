@@ -37,6 +37,7 @@ export type V3Decision = {
   grading?: { grade: number | null; encroachment_mm: number | null } | null;
   limbus_scan?: LimbusScan | null;
   case_id?: string | null;
+  result_file?: string | null; // backend/results/<name>.json holding this photo's raw model scores
 };
 
 type Interval = { value: number | null; low: number | null; high: number | null } | null;

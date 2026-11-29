@@ -244,6 +244,61 @@ export function V3Result({ v, feedback = true }: { v: V3Decision; feedback?: boo
       {retake ? <RetakeCard v={v} /> : <V3Summary v={v} />}
       {!retake && v.limbus_scan && <LimbusScanPanel ls={v.limbus_scan} />}
       {feedback && v.case_id && <DoctorFeedback caseId={v.case_id} />}
+      <BackendScores r={v} />
     </div>
+  );
+}
+
+// Raw numbers each model returned for this photo, as the backend sent them, with the resN file they were saved to.
+type Raw = Record<string, unknown>;
+const num = (x: unknown, d = 3) => (typeof x === "number" ? String(Number(x.toFixed(d))) : x == null ? "-" : String(x));
+
+export function BackendScores({ r }: { r: Raw }) {
+  const g = (r.grading ?? {}) as Raw;
+  const ls = (r.limbus_scan ?? {}) as Raw;
+  const phone = (r.phone_ai ?? null) as Raw | null;
+  const det = (r.eye_detection ?? null) as Raw | null;
+  const trust = (r.trust ?? null) as Raw | null;
+  const probs = (r.probabilities ?? {}) as Record<string, number>;
+  const rows: [string, string, string][] = [
+    ["Classifier", "Pterygium probability", num(r.pterygium_probability)],
+    ["Classifier", "Calibrated probability", num(r.p_calibrated)],
+    ["Classifier", "Flag threshold", num(r.flag_threshold)],
+    ...Object.entries(probs).map(([k, p]) => ["Classifier", `Class: ${k}`, num(p)] as [string, string, string]),
+    ["Segmenter", "Grade", num(g.grade)],
+    ["Segmenter", "Growth onto cornea (mm)", num(g.encroachment_mm, 2)],
+    ["Segmenter", "Fraction to pupil", num(g.fraction_to_pupil)],
+    ["LimbusScan", "Clock position", num(ls.clock_position, 1)],
+    ["LimbusScan", "Angular extent (deg)", num(ls.angular_extent_deg, 0)],
+    ["Phone detector", "Score", phone ? `${num(phone.score)} (${String(phone.flag)})` : "-"],
+    ["Eye detector", "Eye score", det ? num(det.eye_score) : "-"],
+    ["Trust gate", "Passed", trust ? String(trust.passed) : "-"],
+    ["Decision", "Tier", `${num(r.tier)} (${num(r.deployment_mode)})`],
+  ];
+  const shown = rows.filter(([, , val]) => val !== "-");
+  const file = typeof r.result_file === "string" ? r.result_file : null;
+  return (
+    <details className="rounded-lg border border-border bg-background p-3 text-xs">
+      <summary className="cursor-pointer font-medium">
+        Backend result{file ? ` - saved as ${file}.json` : ""}
+      </summary>
+      <table className="mt-2 w-full">
+        <tbody>
+          {shown.map(([model, label, val]) => (
+            <tr key={model + label} className="border-t border-border">
+              <td className="py-1 pr-2 text-muted-foreground">{model}</td>
+              <td className="py-1 pr-2">{label}</td>
+              <td className="py-1 text-right font-mono tabular-nums">{val}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-muted-foreground">Full JSON</summary>
+        <pre className="mt-1 max-h-80 overflow-auto rounded bg-muted p-2 text-[11px]">
+          {JSON.stringify(r, (k, val) => (k.endsWith("_png") || k === "images" || (typeof val === "string" && val.startsWith("data:")) ? undefined : val), 2)}
+        </pre>
+      </details>
+    </details>
   );
 }
