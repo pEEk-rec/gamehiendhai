@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Camera, ChevronRight, Pencil, Phone } from "lucide-react";
+import { ArrowLeft, Camera, Pencil, Phone } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
 import { AshaApiError, getPatient, updatePatient, type PatientDetail, type PatientScreening } from "@/services/asha-api";
 import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, formatWhen } from "@/components/asha/ui";
+import { ScreeningTimeline } from "@/components/asha/timeline";
 import { PatientFields, toPatientInput, validatePatient, type PatientFormValue } from "@/components/asha/patient-form";
 
 export default function PatientProfile() {
@@ -99,28 +100,8 @@ export default function PatientProfile() {
         ))}
       </div>
 
-      <Card title={`Screening history (${p.screenings.length})`}>
-        {p.screenings.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Not screened yet.</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {p.screenings.map((s) => (
-              <li key={s.id}>
-                <Link href={`/asha/screenings/${s.id}`} className="flex items-center gap-3 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium capitalize">{s.eye} eye &middot; {formatWhen(s.created_at)}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {s.grade ? `Grade ${s.grade}` : "No growth"}{s.encroachment_mm ? ` · ${s.encroachment_mm} mm` : ""}
-                      {s.referred_to ? ` · referred to ${s.referred_to} (${s.referral_status?.replace("_", " ")})` : ""}
-                    </p>
-                  </div>
-                  <SeverityBadge severity={s.severity} short />
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+      <Card title={`Screening timeline (${p.screenings.length})`}>
+        <ScreeningTimeline screenings={p.screenings} />
       </Card>
     </div>
   );
