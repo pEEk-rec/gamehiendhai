@@ -1,0 +1,8 @@
+{
+  "written_at": "2026-11-29 08:27 IST, before S4 is opened for C2-final and C3 (A and G2 S4 numbers were measured earlier and are reused as-is)",
+  "finalists": ["A (production v2, original photo)", "G2 (SLID + S3, MediaPipe eye crop)", "C2-final (EfficientNet-B2 @384 on YOLO r2 eye crops, SLID + S3 + clean pool)", "C3 (YOLO r2 pterygium box confidence, max per photo)"],
+  "promotion_candidate_rule": "Chosen WITHOUT S4. C2-final is the candidate if C2 beats the stats-only probe on BOTH leave-one-source-out folds (held-out SLID and held-out S3: AUC above the probe's AUC on that source). Otherwise the candidate is C3, the only finalist that beat the probe on held-out data from both sources (YOLO r2: S3 0.964 vs 0.911, SLID 0.937 vs 0.709).",
+  "promotion_threshold": "The candidate's S4 AUC >= 0.80 (point estimate; 95% bootstrap CI reported) -> phone path promoted from shadow to assisted screening. Otherwise the phone path stays in shadow mode.",
+  "reported_for_transparency": "All four finalists on the same S4 table, plus the stats-only probe within S4 (0.587). Only the pre-registered candidate can be promoted; the best-scoring finalist is NOT chosen after seeing S4.",
+  "after_q4": "S4 in-domain experiment (5-fold cross-validation inside S4, folds grouped by duplicate cluster, fine-tuning C2-final). It quantifies the value of local phone data only; it cannot promote anything because S4 then stops being an external test."
+}

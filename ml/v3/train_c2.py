@@ -117,6 +117,7 @@ def main() -> None:
         print(f"[C2 {name}] ep {ep + 1}/{a.epochs} loss={tot / len(tl):.3f} val AUC per source={per} ({time.time() - t0:.0f}s)", flush=True)
         if sel >= best: best, best_state = sel, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     model.load_state_dict(best_state)
+    torch.save(best_state, out_dir / "model.pt")  # torch weights: the S4 in-domain fine-tuning experiment starts from these
     v2.export_onnx(model, out_dir / "classifier.onnx", (1, 3, H, W))
     model = model.to(dev).float()  # export_onnx moved it to the CPU
     # test: the whole held-out source, or (final model) the internal test buckets
