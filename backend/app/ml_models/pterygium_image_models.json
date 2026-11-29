@@ -1,10 +1,68 @@
 {
+  "version": "v2",
   "trained_at": "2026-11-28",
-  "dataset": "SLID slit-lamp dataset (Xu et al., Front. Digit. Health 2025, doi:10.3389/fdgth.2025.1716501)",
+  "dataset": "SLID slit-lamp dataset (Xu et al., Front. Digit. Health 2025) + SAM 2.1 pseudo-masks inside expert pterygium boxes",
   "dataset_counts": {
     "other": 2084,
     "pinguecula": 370,
     "pterygium": 163
+  },
+  "data_report": {
+    "images": 2617,
+    "by_source": {
+      "slid": 2617
+    },
+    "by_label": {
+      "other": 2084,
+      "pinguecula": 370,
+      "pterygium": 163
+    },
+    "by_label_and_fold": {
+      "0": {
+        "other": 415,
+        "pinguecula": 74,
+        "pterygium": 32
+      },
+      "1": {
+        "other": 413,
+        "pinguecula": 74,
+        "pterygium": 33
+      },
+      "2": {
+        "other": 421,
+        "pinguecula": 74,
+        "pterygium": 33
+      },
+      "3": {
+        "other": 420,
+        "pinguecula": 74,
+        "pterygium": 34
+      },
+      "4": {
+        "other": 415,
+        "pinguecula": 74,
+        "pterygium": 31
+      }
+    },
+    "missing_anatomy": 44,
+    "pterygium_with_pixel_mask": 129,
+    "pterygium_mask_sources": {
+      "sam_pseudo": 129,
+      "none": 34
+    },
+    "near_duplicate_pairs": 94,
+    "groups": 289,
+    "largest_group": 40,
+    "group_size_hist": {
+      "2": 1,
+      "8": 259,
+      "15": 1,
+      "16": 23,
+      "24": 2,
+      "32": 1,
+      "40": 2
+    },
+    "split": "StratifiedGroupKFold(5) on phash-near-duplicate UNION 8-file blocks UNION look-alike neighbours; fold0=test, fold1=val"
   },
   "domain_note": "Trained on slit-lamp photos with phone-style augmentation; requires validation on local smartphone field images.",
   "mean": [
@@ -17,14 +75,12 @@
     0.224,
     0.225
   ],
-  "backbone": "mobilenet",
-  "val_fold": "4",
-  "note": "Full SLID dataset (2,617 images, 163 pterygium); fold 4 held out.",
   "classifier": {
     "file": "pterygium_classifier.onnx",
+    "arch": "EfficientNet-B2 (timm)",
     "input": [
-      224,
-      224
+      352,
+      264
     ],
     "classes": [
       "other",
@@ -32,260 +88,879 @@
       "pterygium"
     ],
     "metrics": {
+      "protocol": "threshold chosen on validation fold (sens>=0.90), all numbers below on held-out test fold",
       "val_images": 520,
-      "val_pterygium": 28,
-      "val_pinguecula": 75,
-      "auc_pterygium_vs_rest": 0.9446,
+      "test_images": 521,
+      "test_pterygium": 32,
+      "test_pinguecula": 74,
+      "val_auc_pterygium": 0.9625,
+      "auc_pterygium_vs_rest": 0.9804,
+      "auc_ci95": [
+        0.9387,
+        1.0
+      ],
+      "auc_pterygium_vs_pinguecula": 0.9742,
+      "chosen_threshold": 0.05,
+      "at_chosen_threshold": {
+        "sensitivity": 0.9688,
+        "specificity": 0.8671,
+        "ppv": 0.3229,
+        "npv": 0.9976,
+        "pinguecula_false_positive_rate": 0.2027,
+        "tp": 31,
+        "fp": 65,
+        "tn": 424,
+        "fn": 1
+      },
       "operating_points": {
-        "0.02": {
-          "sensitivity": 0.9643,
-          "specificity": 0.7276,
-          "pinguecula_false_positive_rate": 0.4533,
-          "flagged_fraction": 0.3096
-        },
-        "0.04": {
-          "sensitivity": 0.8929,
-          "specificity": 0.8659,
-          "pinguecula_false_positive_rate": 0.28,
-          "flagged_fraction": 0.175
-        },
-        "0.06": {
-          "sensitivity": 0.75,
-          "specificity": 0.9045,
-          "pinguecula_false_positive_rate": 0.16,
-          "flagged_fraction": 0.1308
-        },
-        "0.08": {
-          "sensitivity": 0.75,
-          "specificity": 0.9207,
-          "pinguecula_false_positive_rate": 0.12,
-          "flagged_fraction": 0.1154
-        },
         "0.1": {
-          "sensitivity": 0.6786,
-          "specificity": 0.935,
-          "pinguecula_false_positive_rate": 0.0667,
-          "flagged_fraction": 0.0981
-        },
-        "0.12": {
-          "sensitivity": 0.6786,
-          "specificity": 0.9411,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0923
-        },
-        "0.14": {
-          "sensitivity": 0.6786,
-          "specificity": 0.9472,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0865
-        },
-        "0.16": {
-          "sensitivity": 0.6786,
-          "specificity": 0.9472,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0865
-        },
-        "0.18": {
-          "sensitivity": 0.6786,
-          "specificity": 0.9492,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0846
+          "sensitivity": 0.9688,
+          "specificity": 0.9407,
+          "ppv": 0.5167,
+          "npv": 0.9978,
+          "pinguecula_false_positive_rate": 0.0811,
+          "tp": 31,
+          "fp": 29,
+          "tn": 460,
+          "fn": 1
         },
         "0.2": {
-          "sensitivity": 0.6786,
-          "specificity": 0.9512,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0827
-        },
-        "0.22": {
-          "sensitivity": 0.6786,
-          "specificity": 0.9512,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0827
-        },
-        "0.24": {
-          "sensitivity": 0.6429,
-          "specificity": 0.9553,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0769
-        },
-        "0.26": {
-          "sensitivity": 0.6429,
-          "specificity": 0.9573,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.075
-        },
-        "0.28": {
-          "sensitivity": 0.6429,
-          "specificity": 0.9593,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0731
+          "sensitivity": 0.9688,
+          "specificity": 0.9755,
+          "ppv": 0.7209,
+          "npv": 0.9979,
+          "pinguecula_false_positive_rate": 0.0135,
+          "tp": 31,
+          "fp": 12,
+          "tn": 477,
+          "fn": 1
         },
         "0.3": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9593,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0712
-        },
-        "0.32": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9614,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0692
-        },
-        "0.34": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9614,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0692
-        },
-        "0.36": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9634,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0673
-        },
-        "0.38": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9634,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0673
+          "sensitivity": 0.9688,
+          "specificity": 0.9939,
+          "ppv": 0.9118,
+          "npv": 0.9979,
+          "pinguecula_false_positive_rate": 0.0,
+          "tp": 31,
+          "fp": 3,
+          "tn": 486,
+          "fn": 1
         },
         "0.4": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9654,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0654
-        },
-        "0.42": {
-          "sensitivity": 0.6071,
-          "specificity": 0.9654,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0654
-        },
-        "0.44": {
-          "sensitivity": 0.5714,
-          "specificity": 0.9654,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0635
-        },
-        "0.46": {
-          "sensitivity": 0.5714,
-          "specificity": 0.9695,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0596
-        },
-        "0.48": {
-          "sensitivity": 0.5357,
-          "specificity": 0.9695,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0577
+          "sensitivity": 0.9688,
+          "specificity": 0.9959,
+          "ppv": 0.9394,
+          "npv": 0.998,
+          "pinguecula_false_positive_rate": 0.0,
+          "tp": 31,
+          "fp": 2,
+          "tn": 487,
+          "fn": 1
         },
         "0.5": {
-          "sensitivity": 0.5357,
-          "specificity": 0.9715,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0558
-        },
-        "0.52": {
-          "sensitivity": 0.5,
-          "specificity": 0.9736,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0519
-        },
-        "0.54": {
-          "sensitivity": 0.5,
-          "specificity": 0.9736,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0519
-        },
-        "0.56": {
-          "sensitivity": 0.5,
-          "specificity": 0.9736,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0519
-        },
-        "0.58": {
-          "sensitivity": 0.5,
-          "specificity": 0.9736,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0519
+          "sensitivity": 0.9375,
+          "specificity": 0.9959,
+          "ppv": 0.9375,
+          "npv": 0.9959,
+          "pinguecula_false_positive_rate": 0.0,
+          "tp": 30,
+          "fp": 2,
+          "tn": 487,
+          "fn": 2
         },
         "0.6": {
-          "sensitivity": 0.5,
-          "specificity": 0.9736,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0519
-        },
-        "0.62": {
-          "sensitivity": 0.5,
-          "specificity": 0.9776,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0481
-        },
-        "0.64": {
-          "sensitivity": 0.5,
-          "specificity": 0.9776,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0481
-        },
-        "0.66": {
-          "sensitivity": 0.5,
-          "specificity": 0.9797,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0462
-        },
-        "0.68": {
-          "sensitivity": 0.5,
-          "specificity": 0.9797,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0462
+          "sensitivity": 0.9062,
+          "specificity": 0.998,
+          "ppv": 0.9667,
+          "npv": 0.9939,
+          "pinguecula_false_positive_rate": 0.0,
+          "tp": 29,
+          "fp": 1,
+          "tn": 488,
+          "fn": 3
         },
         "0.7": {
-          "sensitivity": 0.5,
-          "specificity": 0.9817,
-          "pinguecula_false_positive_rate": 0.0533,
-          "flagged_fraction": 0.0442
-        },
-        "0.72": {
-          "sensitivity": 0.5,
-          "specificity": 0.9878,
-          "pinguecula_false_positive_rate": 0.0267,
-          "flagged_fraction": 0.0385
-        },
-        "0.74": {
-          "sensitivity": 0.5,
-          "specificity": 0.9919,
-          "pinguecula_false_positive_rate": 0.0133,
-          "flagged_fraction": 0.0346
-        },
-        "0.76": {
-          "sensitivity": 0.5,
-          "specificity": 0.9919,
-          "pinguecula_false_positive_rate": 0.0133,
-          "flagged_fraction": 0.0346
-        },
-        "0.78": {
-          "sensitivity": 0.5,
-          "specificity": 0.9939,
-          "pinguecula_false_positive_rate": 0.0133,
-          "flagged_fraction": 0.0327
-        },
-        "0.8": {
-          "sensitivity": 0.5,
-          "specificity": 0.9959,
-          "pinguecula_false_positive_rate": 0.0133,
-          "flagged_fraction": 0.0308
+          "sensitivity": 0.8125,
+          "specificity": 0.998,
+          "ppv": 0.963,
+          "npv": 0.9879,
+          "pinguecula_false_positive_rate": 0.0,
+          "tp": 26,
+          "fp": 1,
+          "tn": 488,
+          "fn": 6
         }
       },
-      "chosen_threshold": 0.04,
-      "target_sensitivity": 0.85,
-      "at_chosen": {
-        "sensitivity": 0.8929,
-        "specificity": 0.8659,
-        "pinguecula_false_positive_rate": 0.28,
-        "flagged_fraction": 0.175
-      }
+      "confusion_matrix_argmax": {
+        "classes": [
+          "other",
+          "pinguecula",
+          "pterygium"
+        ],
+        "matrix": [
+          [
+            384,
+            28,
+            3
+          ],
+          [
+            22,
+            52,
+            0
+          ],
+          [
+            2,
+            0,
+            30
+          ]
+        ]
+      },
+      "brier_pterygium": 0.0091,
+      "roc": {
+        "fpr": [
+          0.0,
+          0.0,
+          0.0,
+          0.002,
+          0.002,
+          0.0041,
+          0.0041,
+          0.4376,
+          0.4417,
+          0.5665,
+          0.5665,
+          0.5869,
+          0.591,
+          0.7444,
+          0.7485,
+          0.8119,
+          0.816,
+          0.8712,
+          0.8753,
+          1.0
+        ],
+        "tpr": [
+          0.0,
+          0.0312,
+          0.0938,
+          0.0938,
+          0.9375,
+          0.9375,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "pr": {
+        "precision": [
+          0.0614,
+          0.0624,
+          0.0634,
+          0.0644,
+          0.0654,
+          0.0665,
+          0.0677,
+          0.0688,
+          0.0702,
+          0.0714,
+          0.0727,
+          0.0741,
+          0.0757,
+          0.0771,
+          0.0786,
+          0.0802,
+          0.0821,
+          0.0838,
+          0.0856,
+          0.0874,
+          0.0894,
+          0.0914,
+          0.0936,
+          0.0958,
+          0.0982,
+          0.1009,
+          0.1036,
+          0.103,
+          0.1058,
+          0.1088,
+          0.1119,
+          0.1152,
+          0.1188,
+          0.1225,
+          0.127,
+          0.1314,
+          0.136,
+          0.1409,
+          0.1462,
+          0.152,
+          0.1582,
+          0.1649,
+          0.1722,
+          0.1802,
+          0.189,
+          0.1987,
+          0.2095,
+          0.2214,
+          0.2348,
+          0.25,
+          0.2672,
+          0.287,
+          0.31,
+          0.337,
+          0.369,
+          0.4079,
+          0.4559,
+          0.5167,
+          0.5962,
+          0.7045,
+          0.8611,
+          0.9643,
+          0.95,
+          0.9167,
+          0.75
+        ],
+        "recall": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.9688,
+          0.8438,
+          0.5938,
+          0.3438,
+          0.0938
+        ]
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 3.36,
+          "val_auc": 0.7638
+        },
+        {
+          "epoch": 2,
+          "loss": 1.8583,
+          "val_auc": 0.8476
+        },
+        {
+          "epoch": 3,
+          "loss": 1.0667,
+          "val_auc": 0.8682
+        },
+        {
+          "epoch": 4,
+          "loss": 0.815,
+          "val_auc": 0.9005
+        },
+        {
+          "epoch": 5,
+          "loss": 0.6665,
+          "val_auc": 0.827
+        },
+        {
+          "epoch": 6,
+          "loss": 0.539,
+          "val_auc": 0.8894
+        },
+        {
+          "epoch": 7,
+          "loss": 0.52,
+          "val_auc": 0.9273
+        },
+        {
+          "epoch": 8,
+          "loss": 0.4636,
+          "val_auc": 0.9357
+        },
+        {
+          "epoch": 9,
+          "loss": 0.3809,
+          "val_auc": 0.9217
+        },
+        {
+          "epoch": 10,
+          "loss": 0.3843,
+          "val_auc": 0.9428
+        },
+        {
+          "epoch": 11,
+          "loss": 0.36,
+          "val_auc": 0.9222
+        },
+        {
+          "epoch": 12,
+          "loss": 0.3659,
+          "val_auc": 0.9158
+        },
+        {
+          "epoch": 13,
+          "loss": 0.34,
+          "val_auc": 0.9284
+        },
+        {
+          "epoch": 14,
+          "loss": 0.3224,
+          "val_auc": 0.9141
+        },
+        {
+          "epoch": 15,
+          "loss": 0.2995,
+          "val_auc": 0.9253
+        },
+        {
+          "epoch": 16,
+          "loss": 0.3047,
+          "val_auc": 0.9411
+        },
+        {
+          "epoch": 17,
+          "loss": 0.2691,
+          "val_auc": 0.9271
+        },
+        {
+          "epoch": 18,
+          "loss": 0.2874,
+          "val_auc": 0.941
+        },
+        {
+          "epoch": 19,
+          "loss": 0.2783,
+          "val_auc": 0.9408
+        },
+        {
+          "epoch": 20,
+          "loss": 0.2759,
+          "val_auc": 0.9587
+        },
+        {
+          "epoch": 21,
+          "loss": 0.2714,
+          "val_auc": 0.9624
+        },
+        {
+          "epoch": 22,
+          "loss": 0.2681,
+          "val_auc": 0.9588
+        },
+        {
+          "epoch": 23,
+          "loss": 0.2621,
+          "val_auc": 0.9601
+        },
+        {
+          "epoch": 24,
+          "loss": 0.2685,
+          "val_auc": 0.9569
+        },
+        {
+          "epoch": 25,
+          "loss": 0.2654,
+          "val_auc": 0.9625
+        }
+      ]
+    }
+  },
+  "segmenter": {
+    "file": "pterygium_segmenter.onnx",
+    "arch": "U-Net / EfficientNet-B3 (smp)",
+    "input": [
+      512,
+      384
+    ],
+    "classes": [
+      "background",
+      "cornea",
+      "pterygium",
+      "pupil"
+    ],
+    "metrics": {
+      "protocol": "best epoch chosen on validation fold; IoU and grading on held-out test fold",
+      "train_images": 1547,
+      "val_images": 514,
+      "test_images": 512,
+      "iou": {
+        "cornea": 0.9177,
+        "pterygium": 0.6865,
+        "pupil": 0.9084
+      },
+      "pterygium_iou_note": "pterygium reference = SAM pseudo-masks inside expert boxes (SLID) + manual masks (Roboflow, if used)",
+      "grading": {
+        "n": 25,
+        "reference": "SLID anatomy + SAM pseudo-mask (approximate reference)",
+        "exact_grade_agreement": 0.52,
+        "within_one_grade": 1.0,
+        "encroachment_mae_mm": 0.635,
+        "refer_threshold_agreement": 0.8
+      },
+      "history": [
+        {
+          "epoch": 1,
+          "loss": 2.1848,
+          "val_iou": [
+            0.8745,
+            0.7085,
+            0.0509,
+            0.4917
+          ]
+        },
+        {
+          "epoch": 2,
+          "loss": 0.8716,
+          "val_iou": [
+            0.9567,
+            0.8898,
+            0.4404,
+            0.8468
+          ]
+        },
+        {
+          "epoch": 3,
+          "loss": 0.48,
+          "val_iou": [
+            0.9577,
+            0.8866,
+            0.4179,
+            0.8121
+          ]
+        },
+        {
+          "epoch": 4,
+          "loss": 0.3802,
+          "val_iou": [
+            0.9199,
+            0.8494,
+            0.1439,
+            0.7981
+          ]
+        },
+        {
+          "epoch": 5,
+          "loss": 0.3587,
+          "val_iou": [
+            0.9593,
+            0.8904,
+            0.4381,
+            0.833
+          ]
+        },
+        {
+          "epoch": 6,
+          "loss": 0.2948,
+          "val_iou": [
+            0.964,
+            0.9032,
+            0.6347,
+            0.8642
+          ]
+        },
+        {
+          "epoch": 7,
+          "loss": 0.276,
+          "val_iou": [
+            0.9661,
+            0.9108,
+            0.4818,
+            0.8829
+          ]
+        },
+        {
+          "epoch": 8,
+          "loss": 0.2564,
+          "val_iou": [
+            0.9658,
+            0.9077,
+            0.6316,
+            0.8671
+          ]
+        },
+        {
+          "epoch": 9,
+          "loss": 0.2256,
+          "val_iou": [
+            0.9646,
+            0.9123,
+            0.5337,
+            0.8865
+          ]
+        },
+        {
+          "epoch": 10,
+          "loss": 0.2228,
+          "val_iou": [
+            0.951,
+            0.9073,
+            0.2088,
+            0.8817
+          ]
+        },
+        {
+          "epoch": 11,
+          "loss": 0.2247,
+          "val_iou": [
+            0.9572,
+            0.8988,
+            0.4449,
+            0.8877
+          ]
+        },
+        {
+          "epoch": 12,
+          "loss": 0.2028,
+          "val_iou": [
+            0.9658,
+            0.9128,
+            0.5395,
+            0.8822
+          ]
+        },
+        {
+          "epoch": 13,
+          "loss": 0.1744,
+          "val_iou": [
+            0.9662,
+            0.9133,
+            0.6597,
+            0.8836
+          ]
+        },
+        {
+          "epoch": 14,
+          "loss": 0.1875,
+          "val_iou": [
+            0.968,
+            0.9146,
+            0.5856,
+            0.8771
+          ]
+        },
+        {
+          "epoch": 15,
+          "loss": 0.2112,
+          "val_iou": [
+            0.9592,
+            0.8894,
+            0.5556,
+            0.8459
+          ]
+        },
+        {
+          "epoch": 16,
+          "loss": 0.21,
+          "val_iou": [
+            0.9668,
+            0.9117,
+            0.4553,
+            0.8761
+          ]
+        },
+        {
+          "epoch": 17,
+          "loss": 0.1854,
+          "val_iou": [
+            0.9685,
+            0.9177,
+            0.6068,
+            0.8889
+          ]
+        },
+        {
+          "epoch": 18,
+          "loss": 0.1868,
+          "val_iou": [
+            0.9679,
+            0.917,
+            0.6331,
+            0.8868
+          ]
+        },
+        {
+          "epoch": 19,
+          "loss": 0.1856,
+          "val_iou": [
+            0.968,
+            0.9187,
+            0.5625,
+            0.8907
+          ]
+        },
+        {
+          "epoch": 20,
+          "loss": 0.1673,
+          "val_iou": [
+            0.9685,
+            0.9198,
+            0.5473,
+            0.8917
+          ]
+        },
+        {
+          "epoch": 21,
+          "loss": 0.1626,
+          "val_iou": [
+            0.9692,
+            0.9193,
+            0.5978,
+            0.8876
+          ]
+        },
+        {
+          "epoch": 22,
+          "loss": 0.1626,
+          "val_iou": [
+            0.9643,
+            0.9108,
+            0.5497,
+            0.8857
+          ]
+        },
+        {
+          "epoch": 23,
+          "loss": 0.1618,
+          "val_iou": [
+            0.9665,
+            0.9184,
+            0.4388,
+            0.8936
+          ]
+        },
+        {
+          "epoch": 24,
+          "loss": 0.1941,
+          "val_iou": [
+            0.9673,
+            0.9139,
+            0.5216,
+            0.8786
+          ]
+        },
+        {
+          "epoch": 25,
+          "loss": 0.1926,
+          "val_iou": [
+            0.9677,
+            0.919,
+            0.4685,
+            0.8866
+          ]
+        },
+        {
+          "epoch": 26,
+          "loss": 0.1476,
+          "val_iou": [
+            0.9686,
+            0.9197,
+            0.5938,
+            0.8918
+          ]
+        },
+        {
+          "epoch": 27,
+          "loss": 0.1212,
+          "val_iou": [
+            0.9685,
+            0.9186,
+            0.6018,
+            0.8887
+          ]
+        },
+        {
+          "epoch": 28,
+          "loss": 0.1259,
+          "val_iou": [
+            0.9695,
+            0.9202,
+            0.6958,
+            0.8936
+          ]
+        },
+        {
+          "epoch": 29,
+          "loss": 0.1256,
+          "val_iou": [
+            0.9695,
+            0.921,
+            0.6153,
+            0.8951
+          ]
+        },
+        {
+          "epoch": 30,
+          "loss": 0.1124,
+          "val_iou": [
+            0.9699,
+            0.9212,
+            0.6377,
+            0.8929
+          ]
+        },
+        {
+          "epoch": 31,
+          "loss": 0.1068,
+          "val_iou": [
+            0.9702,
+            0.921,
+            0.6814,
+            0.8911
+          ]
+        },
+        {
+          "epoch": 32,
+          "loss": 0.1109,
+          "val_iou": [
+            0.9699,
+            0.9213,
+            0.6351,
+            0.8932
+          ]
+        },
+        {
+          "epoch": 33,
+          "loss": 0.1048,
+          "val_iou": [
+            0.9698,
+            0.9221,
+            0.6013,
+            0.8967
+          ]
+        },
+        {
+          "epoch": 34,
+          "loss": 0.1026,
+          "val_iou": [
+            0.9698,
+            0.922,
+            0.6237,
+            0.8963
+          ]
+        },
+        {
+          "epoch": 35,
+          "loss": 0.1032,
+          "val_iou": [
+            0.97,
+            0.9219,
+            0.6228,
+            0.8949
+          ]
+        },
+        {
+          "epoch": 36,
+          "loss": 0.1062,
+          "val_iou": [
+            0.9697,
+            0.9221,
+            0.6222,
+            0.8965
+          ]
+        },
+        {
+          "epoch": 37,
+          "loss": 0.1026,
+          "val_iou": [
+            0.9699,
+            0.9219,
+            0.6138,
+            0.8955
+          ]
+        },
+        {
+          "epoch": 38,
+          "loss": 0.1015,
+          "val_iou": [
+            0.9699,
+            0.922,
+            0.6166,
+            0.8952
+          ]
+        },
+        {
+          "epoch": 39,
+          "loss": 0.1004,
+          "val_iou": [
+            0.9696,
+            0.9216,
+            0.6127,
+            0.8956
+          ]
+        },
+        {
+          "epoch": 40,
+          "loss": 0.0978,
+          "val_iou": [
+            0.9697,
+            0.9217,
+            0.6215,
+            0.8957
+          ]
+        }
+      ]
     }
   }
 }

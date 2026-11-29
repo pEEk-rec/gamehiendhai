@@ -27,5 +27,11 @@ backend.log
 frontend.log
 
 # Python bytecode
+
+# SAM weights (auto-downloaded by ultralytics, 154 MB)
+sam2.1_b.pt
 __pycache__/
 *.pyc
+
+# Local backend env
+backend/.env

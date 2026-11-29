@@ -66,7 +66,7 @@ def main() -> None:
         for row in csv.DictReader(fh):
             ann[row["filename"]].append((json.loads(row["attributes"]), json.loads(row["shape_coordinates"])))
 
-    pngs = {p.name: p for p in args.images.rglob("*.png")}
+    pngs = {p.name: p for p in args.images.rglob("*.png") if "__MACOSX" not in p.parts and not p.name.startswith("._")}
     (args.out / "images").mkdir(parents=True, exist_ok=True)
     (args.out / "masks").mkdir(parents=True, exist_ok=True)
 

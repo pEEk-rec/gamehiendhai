@@ -1,0 +1,7 @@
+{
+  "AUC crossing: pterygium vs normal": 0.674,
+  "AUC crossing: pterygium vs pinguecula": 0.69,
+  "median crossing pterygium": 2.91,
+  "median crossing pinguecula": 1.99,
+  "median crossing normal": 2.06
+}
