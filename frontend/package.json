@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "dev:phone": "test -f certificates/dev-cert.pem || npm run phone-cert; next dev --experimental-https --experimental-https-key certificates/dev-key.pem --experimental-https-cert certificates/dev-cert.pem --hostname 0.0.0.0",
+    "phone-cert": "mkdir -p certificates && openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj /CN=caresync-dev -keyout certificates/dev-key.pem -out certificates/dev-cert.pem -addext \"subjectAltName=DNS:localhost,IP:127.0.0.1,IP:$(ipconfig getifaddr en0 || ipconfig getifaddr en1)\" -addext extendedKeyUsage=serverAuth"
   },
   "dependencies": {
     "@base-ui/react": "^1.2.0",

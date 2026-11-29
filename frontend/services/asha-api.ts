@@ -1,9 +1,10 @@
+import { apiBase } from "@/lib/api-base";
 // ASHA worker portal API client (pterygium screening). Every /api/asha call sends the
 // ASHA session token; the backend derives the worker from it.
 
 import type { AuthSession } from "@/lib/local-auth";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = apiBase();
 
 export type Severity = "retake" | "none" | "low" | "moderate" | "high";
 
@@ -109,7 +110,10 @@ export type Screening = {
     asha_grade: number | null;
     location_source: string;
     markers?: Markers;
-    grading?: { cornea_found: boolean; pterygium_found: boolean; grade: number | null; encroachment_mm: number | null; fraction_to_pupil: number | null; side: string | null };
+    grading?: {
+      cornea_found: boolean; pterygium_found: boolean; grade: number | null; encroachment_mm: number | null; fraction_to_pupil: number | null; side: string | null;
+      r_cornea_px?: number; r_pupil_px?: number; apex_xy?: [number, number]; center_xy?: [number, number];
+    };
   };
   risk_result: {
     available: boolean;

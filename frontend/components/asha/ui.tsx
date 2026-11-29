@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Info, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EyeDoctor, Screening, Severity } from "@/services/asha-api";
 import { EyeMarkers, GuidanceCard, PipelineSteps } from "@/components/asha/result";
+import { GradingCard } from "@/components/asha/grading-card";
 
 export const inputClass =
   "w-full rounded-lg border border-border bg-background px-3 py-2.5 text-sm placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary aria-invalid:border-destructive";
@@ -109,7 +110,6 @@ export function DoctorCard({ doctor, action }: { doctor: EyeDoctor; action?: Rea
 /** Full screening report, shared by the ASHA portal and the doctor's referral inbox. */
 export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.ReactNode }) {
   const ir = s.image_result || ({} as Screening["image_result"]);
-  const grading = ir.grading;
   const risk = s.risk_result;
   const maxContribution = Math.max(0.01, ...(risk?.contributions || []).map((c) => Math.abs(c.contribution)));
 
@@ -122,6 +122,8 @@ export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.Re
         </div>
         <p className="mt-1 text-sm text-foreground">{s.recommendation}</p>
       </div>
+
+      <GradingCard s={s} />
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Card title="AI findings on the eye">
@@ -165,12 +167,6 @@ export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.Re
               <p className="text-xs text-muted-foreground">Growth onto the cornea</p>
               <p className="text-2xl font-semibold tabular-nums">{s.encroachment_mm !== null ? `${s.encroachment_mm} mm` : "-"}</p>
               <p className="text-[11px] text-muted-foreground">Referable above 2.5 mm (SEED study)</p>
-            </div>
-            <div className="sm:col-span-2">
-              <ExtentScale fraction={grading?.fraction_to_pupil ?? (s.grade ? [0, 0.25, 0.7, 1][s.grade] : 0)} grade={s.grade} />
-              {ir.asha_grade !== null && ir.asha_grade !== undefined && (
-                <p className="mt-1 text-xs text-muted-foreground">ASHA visual grade: {ir.asha_grade} &middot; Model grade: {ir.model_grade ?? "-"}</p>
-              )}
             </div>
           </div>
         </Card>

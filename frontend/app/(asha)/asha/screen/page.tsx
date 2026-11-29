@@ -380,11 +380,11 @@ function NewScreening() {
                     <Smartphone className="size-4" /> {photo ? "Retake with camera" : "Take photo with camera"}
                   </button>
                   <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-border px-4 py-2.5 text-sm">
-                    <Upload className="size-4" /> {photo ? "Upload a different photo" : "Upload a photo"}
-                    <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
+                    <Upload className="size-4" /> {photo ? "Choose a different photo" : "Upload from gallery"}
+                    <input type="file" accept="image/*" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] || null)} />
                   </label>
                 </div>
-                <p className="text-xs text-muted-foreground">On a Mac, a connected iPhone works as the camera: it is picked automatically, and the photo goes straight into this screening.</p>
+                <p className="text-xs text-muted-foreground">The camera shows an eye-shaped box: keep the eye inside it until the box turns green, then capture. On a phone the rear camera is used; on a Mac, a connected iPhone is picked automatically.</p>
               </>
             )}
             {fieldErrors.photo && <p className="text-xs text-destructive">{fieldErrors.photo}</p>}

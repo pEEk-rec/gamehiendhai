@@ -1,6 +1,7 @@
+import { apiBase } from "@/lib/api-base";
 // This is api.ts and this is used for handling requests to the FastAPI backend.
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = apiBase();
 
 export interface DoctorListItem {
   id: string;

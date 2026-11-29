@@ -18,6 +18,9 @@ import type { FramePreview } from "@/services/asha-api";
 
 const PHONE_CAMERA = /iphone|ipad|continuity|desk view/i;
 const DESK_VIEW = /desk view/i;
+// On the phone itself: the main rear camera, not the selfie or a zoom/ultra-wide lens.
+const REAR_CAMERA = /back|rear|environment/i;
+const EXTRA_LENS = /ultra|tele|wide|dual|triple|zoom/i;
 const PREVIEW_EVERY_MS = 1000;
 const PREVIEW_SIDE = 640;
 
@@ -45,6 +48,7 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
   const [preview, setPreview] = useState<FramePreview | null>(null);
   const [previewError, setPreviewError] = useState(false);
   const [videoSize, setVideoSize] = useState<[number, number]>([0, 0]);
+  const guide = guideStatus(analyze ? preview : null, videoSize);
 
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
@@ -59,7 +63,9 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
     setDeviceId((current) => {
       if (keepCurrent && current && cams.some((c) => c.deviceId === current)) return current;
       const phone = cams.find((c) => PHONE_CAMERA.test(c.label) && !DESK_VIEW.test(c.label));
-      return (phone || cams[0])?.deviceId || "";
+      const rear = cams.find((c) => REAR_CAMERA.test(c.label) && !EXTRA_LENS.test(c.label))
+        || cams.find((c) => REAR_CAMERA.test(c.label));
+      return (phone || rear || cams[0])?.deviceId || "";
     });
   }, []);
 
@@ -69,7 +75,7 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
     let cancelled = false;
     (async () => {
       try {
-        const probe = await navigator.mediaDevices.getUserMedia({ video: true });
+        const probe = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
         probe.getTracks().forEach((t) => t.stop());
         if (!cancelled) await refreshDevices(false);
       } catch (e) {
@@ -200,9 +206,9 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
               setVideoSize([e.currentTarget.videoWidth, e.currentTarget.videoHeight]);
               setReadyId(deviceId);
             }}
-            className="max-h-80 w-full object-contain"
+            className="max-h-[70vh] w-full object-contain"
           />
-          {ready && preview && videoSize[0] > 0 && (
+          {ready && videoSize[0] > 0 && (
             // Same box as object-contain, so fractions map onto the picture.
             <svg
               className="pointer-events-none absolute inset-0 h-full w-full"
@@ -210,9 +216,19 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
               preserveAspectRatio="xMidYMid meet"
               aria-hidden
             >
-              {preview.cornea_box && <BoxMark box={preview.cornea_box} size={videoSize} color="#4ade80" label="Eye" />}
-              {preview.pterygium_box && <BoxMark box={preview.pterygium_box} size={videoSize} color="#f87171" label="Growth" />}
+              <EyeGuide size={videoSize} tone={guide.tone} />
+              {preview?.pterygium_box && <BoxMark box={preview.pterygium_box} size={videoSize} color="#f87171" label="Growth" />}
             </svg>
+          )}
+          {ready && (
+            <p
+              className={`absolute inset-x-0 top-2 mx-auto w-fit max-w-[90%] rounded-full px-3 py-1 text-center text-xs font-medium text-white ${
+                guide.tone === "ok" ? "bg-emerald-600/90" : guide.tone === "adjust" ? "bg-amber-600/90" : "bg-black/60"
+              }`}
+              aria-live="polite"
+            >
+              {guide.text}
+            </p>
           )}
           {!ready && <p className="absolute inset-0 grid place-items-center text-sm text-white/70">Starting camera…</p>}
         </div>
@@ -290,5 +306,54 @@ function LiveVerdict({ preview, failed }: { preview: FramePreview | null; failed
       )}
       {failed && <p className="opacity-70">Live check paused (connection) — retrying.</p>}
     </div>
+  );
+}
+
+// --- Eye guide -------------------------------------------------------------
+// An eye-shaped box in the middle of the frame, with the rest dimmed, so the
+// ASHA worker knows where to hold the eye. With the live check on, it turns
+// green once the cornea sits in the box at a usable size.
+
+function guideGeometry([w, h]: [number, number]) {
+  const gw = Math.min(w * 0.8, h * 1.45); // eye width on screen
+  const gh = gw * 0.56; // almond height (corner to corner is gw)
+  return { cx: w / 2, cy: h / 2, gw, gh, iris: gh * 0.42 };
+}
+
+type GuideTone = "idle" | "ok" | "adjust";
+
+function guideStatus(preview: FramePreview | null, size: [number, number]): { tone: GuideTone; text: string } {
+  const idle = { tone: "idle" as const, text: "Keep the eye inside the box" };
+  if (!preview || !size[0]) return idle;
+  const box = preview.cornea_box;
+  if (!box || preview.cornea_found === false) return { tone: "adjust", text: "Eye not found: bring one open eye into the box" };
+  const [w, h] = size;
+  const g = guideGeometry(size);
+  const cx = ((box[0] + box[2]) / 2) * w;
+  const cy = ((box[1] + box[3]) / 2) * h;
+  const corneaW = (box[2] - box[0]) * w;
+  if (Math.abs(cx - g.cx) > g.gw * 0.18 || Math.abs(cy - g.cy) > g.gh * 0.3) return { tone: "adjust", text: "Move the eye to the middle of the box" };
+  if (corneaW < g.iris * 2 * 0.55) return { tone: "adjust", text: "Move closer" };
+  if (corneaW > g.gw * 0.95) return { tone: "adjust", text: "Move back a little" };
+  const blur = preview.quality.issues.find((i) => i.check === "blur" && i.level === "fail");
+  if (blur) return { tone: "adjust", text: "Hold still and tap to focus" };
+  return { tone: "ok", text: "Eye in place - capture now" };
+}
+
+function EyeGuide({ size, tone }: { size: [number, number]; tone: GuideTone }) {
+  const [w, h] = size;
+  const { cx, cy, gw, gh, iris } = guideGeometry(size);
+  const l = cx - gw / 2, r = cx + gw / 2;
+  // Two quadratic curves from corner to corner give an almond (eye) shape.
+  const almond = `M ${l} ${cy} Q ${cx} ${cy - gh} ${r} ${cy} Q ${cx} ${cy + gh} ${l} ${cy} Z`;
+  const color = tone === "ok" ? "#34d399" : tone === "adjust" ? "#fbbf24" : "#ffffff";
+  const stroke = Math.max(3, w / 220);
+  return (
+    <g>
+      {/* Dim everything outside the eye shape (even-odd cut-out). */}
+      <path d={`M 0 0 H ${w} V ${h} H 0 Z ${almond}`} fill="black" fillOpacity={0.45} fillRule="evenodd" />
+      <path d={almond} fill="none" stroke={color} strokeWidth={stroke} strokeDasharray={tone === "ok" ? undefined : `${stroke * 4} ${stroke * 3}`} />
+      <circle cx={cx} cy={cy} r={iris} fill="none" stroke={color} strokeOpacity={0.6} strokeWidth={stroke * 0.6} strokeDasharray={`${stroke * 2} ${stroke * 2}`} />
+    </g>
   );
 }

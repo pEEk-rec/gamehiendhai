@@ -7,11 +7,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Loader2, Shuffle, Smartphone, Upload } from "lucide-react";
 import { CameraCapture } from "@/components/asha/camera-capture";
 import { previewDemoFrame } from "@/services/asha-api";
+import { apiBase } from "@/lib/api-base";
 
-// On a phone opened via the laptop's address, "localhost" would be the phone itself: use the page's own host.
-const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ||
-  (typeof window !== "undefined" ? `${window.location.protocol}//${window.location.hostname}:8000` : "http://localhost:8000");
+// On a phone opened via the laptop's address, calls go through this site (see lib/api-base.ts).
+const API_URL = apiBase();
 
 type Verdict = { code: "pterygium" | "possible" | "none"; label: string; confidence: number };
 type Grading = { grade: number | null; encroachment_mm: number | null; refer: boolean; referable_mm: number };

@@ -1,5 +1,6 @@
 "use client";
 
+import { apiBase } from "@/lib/api-base";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -58,7 +59,7 @@ type AuthContextValue = {
 };
 
 const SESSION_KEY = "caresync_local_auth_session";
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_URL = apiBase();
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
