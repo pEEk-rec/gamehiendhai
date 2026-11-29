@@ -170,7 +170,7 @@ async def create_screening(
     except AshaError as exc:
         return _err(exc)
     # v3 block (ADDITIVE, docs/FRONTEND_LIVE_DEMO.md): the same models + decision layer as /api/demo/analyze, i.e. deployment mode, trust gate,
-    # tier, reasons, LimbusScan. Phone screenings run in shadow mode unless the form says "deployment_mode": "validated" (slit-lamp clinic).
+    # tier, reasons, LimbusScan. Phone screenings run in assisted mode (AI flags, a doctor confirms, nobody is cleared by AI) unless the form says otherwise.
     # Nothing stored or returned before changes; on any error the block is null and the screening is unaffected.
     if isinstance(res, dict):
         try:
@@ -186,7 +186,8 @@ def _v3_block(form: dict[str, Any], data: bytes) -> dict[str, Any] | None:
     from app.api.demo_endpoints import analyze_bytes
     answers = form.get("answers") or {}
     band = (svc.score_risk(answers) or {}).get("band")
-    mode = form.get("deployment_mode") if form.get("deployment_mode") in ("validated", "shadow") else "shadow"
+    # phone default = "assisted" (promoted by the pre-registered S4 rule, docs/results/q4_s4_report.json); "shadow" and "validated" stay selectable
+    mode = form.get("deployment_mode") if form.get("deployment_mode") in ("validated", "shadow", "assisted") else "assisted"
     sym = form.get("symptoms") if isinstance(form.get("symptoms"), list) else []
     r = analyze_bytes(data, {"mode": mode, "eye_side": form.get("eye") if form.get("eye") in ("left", "right") else None,
                              "symptoms": [str(s) for s in sym], "blurred_vision": svc._flag(answers.get("blurred_vision")) == 1.0,

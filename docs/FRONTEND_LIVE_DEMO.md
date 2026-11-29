@@ -9,8 +9,9 @@ Everything below is **returned by the backend**. The frontend renders it and nev
 3. **Style by enum, not by text.** Colour badges from `tier`:
    `refer` = red · `doctor_review` = amber · `monitor`, `monitor_3m` = yellow · `rescreen_12m`, `routine` = green · `retake` = grey.
 4. **One mm value:** show `mm` (with "borderline" when `mm_borderline` is true). LimbusScan never shows a second mm number.
-5. **Shadow mode:** when `deployment_mode == "shadow"`, always show `deployment_notice` as a banner. Never present `ai_tier_estimate` or
-   `pterygium_probability` as a diagnosis; the decision shown is `tier` (doctor review or retake).
+5. **Phone modes:** whenever `deployment_notice` is not null, show it as a banner. In `assisted` mode (ASHA default) the decision is `tier`
+   (refer / doctor review / retake) and `phone_ai.flag` gives the queue priority; in `shadow` mode `tier` is doctor review or retake. Never present
+   `ai_tier_estimate` or `pterygium_probability` as a diagnosis on phone photos.
 6. **Images are data URIs:** put them straight into `<img src>`. Any image field can be `null`; hide that panel when it is.
 7. **Pick demo photos from the API** (`GET /api/demo/testset` + `GET /api/demo/testset/image/{id}`), not from files baked into the frontend.
 
@@ -47,10 +48,11 @@ Layout, top to bottom:
 5. **Retake state:** if `retake` is true, replace 1–4 with a retake card listing `trust.reasons[]` and `quality.issues[].message`.
 
 ### B. ASHA flow (`frontend/app/(asha)/asha/screen/page.tsx`, `frontend/components/asha/result.tsx`)
-- Add to the screening payload: `symptoms: string[]`, and `deployment_mode` (`"shadow"` for phones = default; `"validated"` only
-  in a slit-lamp clinic). `eye` is already sent and becomes the nasal / temporal side.
+- Add to the screening payload: `symptoms: string[]`, and optionally `deployment_mode` (`"assisted"` = phone default; `"validated"` only
+  in a slit-lamp clinic; `"shadow"` to log silently). `eye` is already sent and becomes the nasal / temporal side.
 - On the result screen read `screening.v3`:
-  - banner: `v3.deployment_notice` (shadow mode)
+  - banner: `v3.deployment_notice` (assisted / shadow mode)
+  - queue priority: `v3.phone_ai.flag` (`refer` > `review` > `not_flagged`) for the doctor's worklist
   - decision: `v3.tier_label` + `v3.reasons[]` + `v3.next_visit`
   - LimbusScan: `v3.limbus_scan.overlay_png` / `strip_png` in the report going to the doctor
   - keep `v3.case_id`: the doctor's label is sent back with it
@@ -75,7 +77,7 @@ Render every entry of `docs/figures/manifest.json` (`title` as heading, `caption
 |---|---|---|
 | 1. Vision centre | pick a held-out slit-lamp photo via `/api/demo/testset`, `mode=validated`, eye side set | tier badge + reasons + mm + LimbusScan overlay and strip |
 | 2. Refuse | upload a non-eye or blurred photo | retake card with `trust.reasons` |
-| 3. ASHA phone | screening in the ASHA flow (shadow) | shadow banner, doctor review, then the doctor's label raises the agreement counter |
+| 3. ASHA phone | screening in the ASHA flow (assisted) | assisted banner, AI flag (refer / priority review), doctor confirms with the feedback buttons, agreement counter updates |
 
 ## 5. Show these limitations (from the API, not hardcoded)
 `deployment_notice` (phone not validated), `model.domain_note`, `thresholds.provisional`, `trust.provisional`.

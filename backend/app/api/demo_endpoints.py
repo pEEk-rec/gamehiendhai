@@ -84,10 +84,10 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
         elif gate_cfg.get("min_eye_width_frac") and det["eye_width_frac"] < gate_cfg["min_eye_width_frac"]:
             eye_reasons.append("The eye is too small in the photo: move closer so the eye fills more of the frame.")
     # Eye cropping is applied to phone (shadow) photos only: slit-lamp photos are already close-ups and cropping them lowered accuracy
-    if mode == "shadow" and det is not None and not eye_reasons:
+    if mode in ("shadow", "assisted") and det is not None and not eye_reasons:
         cimg, cmethod = eye_detector.crop_eye(img, det)
         crop = {"image": cimg, "method": cmethod, "iris_radius_px": None}
-    elif mode == "shadow" and det is None:
+    elif mode in ("shadow", "assisted") and det is None:
         crop = eye_localize.crop_eye(img)  # detector not installed: MediaPipe fallback
     else:
         crop = {"image": img, "method": "passthrough", "iris_radius_px": None}
@@ -99,7 +99,7 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
         return {"ok": False, "error": "Image models are not installed on the server."}
     grading = analysis.get("grading") or {}
     if analysis.get("labels") is not None and not grading.get("cornea_found"):
-        if mode == "shadow" and crop["method"] in ("mediapipe", "yolo_eye"):  # an eye WAS found by the localiser; only the size measurement is missing
+        if mode in ("shadow", "assisted") and crop["method"] in ("mediapipe", "yolo_eye"):  # an eye WAS found by the localiser; only the size measurement is missing
             quality["issues"].append({"check": "eye_found", "level": "warn",
                                       "message": "Could not outline the cornea in this phone photo, so the growth size is not measured."})
         else:
@@ -182,11 +182,12 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
     growth = round(mm_now - prev, 2) if (prev is not None and mm_now is not None) else None
     result.update(v3_decision.decide(mode=mode, trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth,
                                      blurred=opts.get("blurred_vision"), exposure_band=opts.get("exposure_band"),
-                                     atypical_location=atypical, symptoms=opts.get("symptoms")))
+                                     atypical_location=atypical, symptoms=opts.get("symptoms"),
+                                     phone_score=det["pterygium"]["score"] if det is not None else None))
     result["mm_method"] = "grading_circle" if grading.get("pterygium_found") else None
     result["eye_crop"] = {"method": crop["method"], "iris_radius_px": crop["iris_radius_px"]}
     result["eye_detection"] = None if det is None else {"eye_score": det["eye"]["score"], "eye_width_frac": det["eye_width_frac"], "threshold": gate_cfg["eye_conf_threshold"]}
-    if mode == "shadow":  # shadow mode: log the AI estimate silently (no image, no personal data) so it can be compared with the doctor's label
+    if mode in ("shadow", "assisted"):  # phone modes: log the AI estimate (no image, no personal data) so it can be compared with the doctor's label
         try:
             result["case_id"] = shadow_log.log_prediction(ai_tier_estimate=result["ai_tier_estimate"], p_calibrated=result["p_calibrated"],
                                                           trust_passed=trust["passed"], eye_crop=crop["method"], mm=result["mm"])
@@ -216,8 +217,8 @@ async def demo_analyze(
     eye_side: str | None = Form(None),  # "left" | "right": turns LimbusScan's clock position into nasal / temporal
     symptoms: str | None = Form(None),  # comma list: redness, irritation, watering, growth_noticed
 ):
-    if mode not in {"validated", "shadow"}:
-        raise HTTPException(status_code=422, detail="mode must be 'validated' or 'shadow'")
+    if mode not in {"validated", "shadow", "assisted"}:
+        raise HTTPException(status_code=422, detail="mode must be 'validated', 'assisted' or 'shadow'")
     if exposure_band not in {None, "", "low", "high"}:
         raise HTTPException(status_code=422, detail="exposure_band must be 'low' or 'high'")
     if eye_side not in {None, "", "left", "right"}:

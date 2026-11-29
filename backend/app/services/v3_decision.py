@@ -29,6 +29,12 @@ TIERS: dict[str, tuple[str, str]] = {  # tier -> (label, next_visit)
 
 
 @lru_cache(maxsize=1)
+def phone_config() -> dict[str, Any]:
+    """Assisted phone mode: C3 thresholds chosen without S4 (ml/v3/calibrate_phone_c3.py)."""
+    return json.loads((MODELS_DIR / "phone_assisted.json").read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=1)
 def calibration() -> dict[str, Any]:
     p = MODELS_DIR / "calibration.json"
     if p.exists():
@@ -150,10 +156,26 @@ def _rules(*, trust: dict[str, Any], p_cal: float | None, grading: dict[str, Any
 
 def decide(*, mode: str, trust: dict[str, Any], p_cal: float | None, grading: dict[str, Any], growth_mm: float | None = None,
            blurred: bool | None = None, exposure_band: str | None = None, atypical_location: bool = False,
-           symptoms: list[str] | None = None) -> dict[str, Any]:
+           symptoms: list[str] | None = None, phone_score: float | None = None) -> dict[str, Any]:
     ai_tier, ai_reasons, derived = _rules(trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth_mm, blurred=blurred, exposure_band=exposure_band,
                                           atypical_location=atypical_location, symptoms=symptoms)
-    if mode == "shadow" and ai_tier != "retake":
+    phone_ai, notice = None, SHADOW_NOTICE if mode == "shadow" else None
+    if mode == "assisted":
+        # Phone path PROMOTED by the pre-registered rule (C3 = YOLO lesion confidence, S4 AUC 0.85). Thresholds were chosen without S4, and at them
+        # S4 sensitivity is 69% (review) / 55% (refer), so the phone AI FLAGS but never clears anyone: a low score still goes to a doctor.
+        cfg = phone_config(); th = cfg["thresholds"]; notice = cfg["notice"]
+        s = phone_score if phone_score is not None else 0.0
+        flag = "refer" if s >= th["refer"] else "review" if s >= th["review"] else "not_flagged"
+        phone_ai = {"detector": "C3", "score": round(float(s), 4), "thresholds": th, "flag": flag, "validation": cfg["validation"]}
+        if ai_tier == "retake":
+            tier, reasons = ai_tier, ai_reasons
+        elif flag == "refer":
+            tier, reasons = "refer", ["AI flags a likely pterygium on this phone photo (high-confidence lesion detection); a doctor confirms the referral"]
+        elif flag == "review":
+            tier, reasons = "doctor_review", ["AI sees a possible pterygium: priority doctor review"]
+        else:
+            tier, reasons = "doctor_review", ["AI did not flag a pterygium, but phone results never clear anyone (69% sensitivity on the external phone set): routine doctor review"]
+    elif mode == "shadow" and ai_tier != "retake":
         tier = "doctor_review"
         reasons = ["Phone photo: the AI estimate is not yet validated, so a doctor reviews it",
                    f"AI estimate alone would be: {TIERS[ai_tier][0]}"]
@@ -161,7 +183,8 @@ def decide(*, mode: str, trust: dict[str, Any], p_cal: float | None, grading: di
         tier, reasons = ai_tier, ai_reasons
     return {
         "deployment_mode": mode,
-        "deployment_notice": SHADOW_NOTICE if mode == "shadow" else None,
+        "deployment_notice": notice,
+        "phone_ai": phone_ai,
         "trust": trust,
         "p_calibrated": None if p_cal is None or not trust["passed"] else round(p_cal, 4),
         "thresholds": {**calibration()["thresholds"], "provisional": True},

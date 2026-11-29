@@ -1,0 +1,56 @@
+{
+  "calibration_set": {
+    "images": "YOLO r2 test split, S3 + pool (phone-style), never used for training or choices",
+    "n": 913,
+    "n_pos": 63
+  },
+  "thresholds": {
+    "review": 0.0898,
+    "refer": 0.3009
+  },
+  "calibration_at_review": {
+    "t": 0.0898,
+    "sens": 0.952,
+    "spec": 0.962,
+    "ppv": 0.652,
+    "tp": 60,
+    "fn": 3,
+    "fp": 32,
+    "tn": 818
+  },
+  "calibration_at_refer": {
+    "t": 0.3009,
+    "sens": 0.873,
+    "spec": 0.985,
+    "ppv": 0.809,
+    "tp": 55,
+    "fn": 8,
+    "fp": 13,
+    "tn": 837
+  },
+  "s4_report_only": {
+    "n": 338,
+    "n_pos": 138,
+    "at_review": {
+      "t": 0.0898,
+      "sens": 0.688,
+      "spec": 0.92,
+      "ppv": 0.856,
+      "tp": 95,
+      "fn": 43,
+      "fp": 16,
+      "tn": 184
+    },
+    "at_refer": {
+      "t": 0.3009,
+      "sens": 0.551,
+      "spec": 0.96,
+      "ppv": 0.905,
+      "tp": 76,
+      "fn": 62,
+      "fp": 8,
+      "tn": 192
+    }
+  },
+  "note": "Thresholds chosen on phone-style held-out data without S4; S4 numbers are a report of how they transfer."
+}

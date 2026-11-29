@@ -12,7 +12,7 @@ Status of each number is marked: **provisional** = fitted on one validation fold
 | Field | Required | Values | Meaning |
 |---|---|---|---|
 | `image` | yes | JPG/PNG, <= 12 MB | the eye photo |
-| `mode` | no | `validated` (default) \| `shadow` | **Vision-centre / eye-camp / demo flow sends `validated`** (slit-lamp or anterior-segment camera). **ASHA phone flow sends `shadow`.** The server never guesses the camera. |
+| `mode` | no | `validated` (default) \| `assisted` \| `shadow` | **Vision-centre / eye-camp / demo flow sends `validated`** (slit-lamp or anterior-segment camera). **ASHA phone flow sends `assisted`** (promoted by the pre-registered S4 rule: C3 lesion detector, S4 AUC 0.85). `shadow` remains available. The server never guesses the camera. |
 | `exposure_band` | no | `low` \| `high` | from the questionnaire sun-exposure score (drives re-screen interval) |
 | `previous_mm` | no | number | encroachment (mm) at the previous visit, to compute `growth_mm` |
 | `blurred_vision` | no | `true` \| `false` | questionnaire answer, used by the priority rules |
@@ -31,7 +31,8 @@ until then they are on `/api/demo/analyze` only.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `deployment_mode` | `"validated"` \| `"shadow"` | echo of the request `mode` |
+| `deployment_mode` | `"validated"` \| `"assisted"` \| `"shadow"` | echo of the request `mode` |
+| `phone_ai` | object \| null | assisted mode only: `{detector: "C3", score, thresholds{review, refer}, flag: "refer" \| "review" \| "not_flagged", validation{external_set, auc, auc_ci95, s4_at_review, s4_at_refer}}` |
 | `deployment_notice` | string \| null | text to show next to the result. `null` when validated. In shadow: **"AI estimate (not yet validated on phone photos), sent for doctor review."** |
 | `trust` | `{passed: bool, reasons: string[], ood_score: number, ood_threshold: number, provisional: true}` | trust gate. `passed=false` means *cannot assess, retake*. `reasons` are human-readable. `ood_score` = energy of the classifier logits (higher = less like the training photos); fails above `ood_threshold` |
 | `eye_crop` | `{method: "mediapipe" \| "passthrough", iris_radius_px: number \| null}` | whether the eye was localised and cropped before analysis. `passthrough` = used as is |
@@ -72,6 +73,12 @@ until then they are on `/api/demo/analyze` only.
 Photo decides *is it there and how big*; the questionnaire only changes follow-up timing.
 
 `consistency.status == "disagree"` when the classifier is confident (`>= refer`) but no growth was outlined, or when a growth >= 2.0 mm was outlined but the classifier is below `review`.
+
+## Assisted mode (phone path, default for ASHA)
+C3 (YOLO lesion confidence) passed the pre-registered external test (S4 AUC 0.85, CI 0.81-0.89; docs/results/q4_s4_report.json). Its thresholds were
+chosen WITHOUT S4 (held-out phone-style photos) and at them S4 sensitivity is 69% (review) / 55% (refer), so the phone AI **flags but never clears**:
+`flag == "refer"` -> `tier: refer` (a doctor confirms) · `flag == "review"` -> priority `doctor_review` · `not_flagged` -> routine `doctor_review`.
+Show `deployment_notice` (it states the validation and that a doctor confirms). Retake rules are the same as everywhere.
 
 ## Shadow endpoints (phone path)
 Shadow mode logs the AI estimate silently (no image, no personal data, only `case_id`, tier, score) so it can be compared with the doctor's label.

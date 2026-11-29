@@ -53,9 +53,10 @@ def detect(img: Image.Image) -> dict[str, Any] | None:
     res: dict[str, Any] = {}
     for name, row in (("eye", 4), ("pterygium", 5)):
         k = int(np.argmax(out[row])); cx, cy, bw, bh = out[:4, k]
+        cx, cy, bw, bh = float(cx), float(cy), float(bw), float(bh)  # plain floats: numpy float32 is not JSON-serialisable
         box = [max(0.0, (cx - bw / 2 - left) / r / w), max(0.0, (cy - bh / 2 - top) / r / h), min(1.0, (cx + bw / 2 - left) / r / w), min(1.0, (cy + bh / 2 - top) / r / h)]
-        res[name] = {"score": round(float(out[row][k]), 4), "box": [round(v, 4) for v in box]}
-    res["eye_width_frac"] = round(res["eye"]["box"][2] - res["eye"]["box"][0], 4)
+        res[name] = {"score": round(float(out[row][k]), 4), "box": [round(float(v), 4) for v in box]}
+    res["eye_width_frac"] = round(float(res["eye"]["box"][2] - res["eye"]["box"][0]), 4)
     return res
 
 

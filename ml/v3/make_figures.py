@@ -302,20 +302,77 @@ def h8():
 
 # ------------------------------------------------------------------ H5 (pending until leave-one-source-out results exist)
 def h5():
-    p = RES / "loso_results.json"
-    if not p.exists():
-        PENDING.append("H5_loso_heatmap (needs docs/results/loso_results.json from the candidate runs)"); return
-    d = jload("loso_results.json")  # {"candidates": [...], "sources": [...], "auc": {cand: {source: auc}}, "stats_only": {source: auc}}
-    cands, srcs = d["candidates"], d["sources"]
-    M = np.array([[d["auc"][c][s] for s in srcs] for c in cands] + [[d["stats_only"][s] for s in srcs]])
-    fig = new_fig("", ""); ax = fig.add_axes([0.16, 0.14, 0.62, 0.68]); im = ax.imshow(M, cmap="Blues", vmin=0.4, vmax=1.0, aspect="auto")
-    ax.set_xticks(range(len(srcs)), srcs, fontsize=15, color=INK); ax.set_yticks(range(len(cands) + 1), cands + ["photo statistics only"], fontsize=15, color=INK)
-    for i in range(M.shape[0]):
-        for j in range(M.shape[1]): ax.text(j, i, f"{M[i, j]:.2f}", ha="center", va="center", fontsize=16, color="white" if M[i, j] > 0.75 else INK)
+    files = {s: RES / f"c2_holdout_{s}.json" for s in ("SLID", "S3")}
+    have = {s: json.loads(p.read_text())["test"][s] for s, p in files.items() if p.exists() and s in json.loads(p.read_text()).get("test", {})}
+    if len(have) < 2:
+        PENDING.append("H5_loso_heatmap (needs c2_holdout_SLID.json and c2_holdout_S3.json)"); return
+    srcs = list(have)
+    M = np.array([[have[s]["auc_ci95"][0] for s in srcs], [have[s]["stats_only_probe_auc"] for s in srcs]])
+    fig = new_fig("", ""); ax = fig.add_axes([0.22, 0.16, 0.56, 0.58]); ax.imshow(M, cmap="Blues", vmin=0.4, vmax=1.0, aspect="auto")
+    ax.set_xticks(range(len(srcs)), [f"held out: {s}\n(n={have[s]['n']}, {have[s]['n_pos']} pos)" for s in srcs], fontsize=15, color=INK)
+    ax.set_yticks(range(2), ["C2 (EfficientNet-B2 on eye crops,\ntrained on the other sources)", "photo statistics only\n(trained within that source)"], fontsize=15, color=INK)
+    for j, s in enumerate(srcs):
+        a, lo, hi = have[s]["auc_ci95"]
+        ax.text(j, 0, f"{a:.2f}\n[{lo:.2f}-{hi:.2f}]", ha="center", va="center", fontsize=17, color="white" if a > 0.75 else INK)
+        ax.text(j, 1, f"{M[1, j]:.2f}", ha="center", va="center", fontsize=17, color="white" if M[1, j] > 0.75 else INK)
     ax.spines[:].set_visible(False)
-    title = "Model chosen by how well it generalises to sources it never saw"
-    set_title(fig, title, "Leave-one-source-out AUC: train on all sources but one, test on the one left out. The bottom row is the shortcut baseline a candidate must beat.")
-    save(fig, "H5_loso_heatmap", title, "Leave-one-source-out AUC per candidate and held-out source, with the photo-statistics baseline.", ["docs/results/loso_results.json"])
+    beats = all(have[s]["auc_ci95"][0] > have[s]["stats_only_probe_auc"] for s in srcs)
+    title = (f"On sources it never saw, C2 {'beats' if beats else 'does not beat'} photo statistics: "
+             + "; ".join(f"{s} {have[s]['auc_ci95'][0]:.2f} vs {have[s]['stats_only_probe_auc']:.2f}" for s in srcs))
+    set_title(fig, title, "Leave-one-source-out: train on every source but one, test on the one left out. The bottom row is the shortcut baseline a candidate must beat.")
+    save(fig, "H5_loso_heatmap", title, "Leave-one-source-out AUC of C2 per held-out source, against the photo-statistics baseline on the same source.",
+         [f"docs/results/c2_holdout_{s}.json" for s in srcs])
+
+
+def h9():
+    p = RES / "q4_s4_report.json"
+    if not p.exists():
+        PENDING.append("H9_s4_finalists (needs q4_s4_report.json)"); return
+    d = jload("q4_s4_report.json"); dec = d["decision"]; cand = dec["preregistered_candidate"]
+    rows = [(k, v["auc_ci95"]) for k, v in d["finalists"].items()]
+    cv = RES / "s4_indomain_cv.json"
+    if cv.exists():
+        c = jload("s4_indomain_cv.json"); rows.append(("C2 + local S4 photos\n(5-fold CV, in-domain, NOT external)", c["fine_tuned_oof_auc_ci95"]))
+    fig = new_fig("", ""); ax = fig.add_axes([0.30, 0.14, 0.62, 0.62])
+    for i, (name, (a, lo, hi)) in enumerate(rows[::-1]):
+        col = AQUA if "CV" in name else (BLUE if name == cand else GRAY)
+        ax.barh(i, a, color=col, height=0.6); ax.plot([lo, hi], [i, i], color=INK, lw=1.5, marker="|", ms=9)
+        ax.text(max(a, hi) + 0.012, i, f"{a:.2f}", va="center", fontsize=15, color=INK)
+    ax.set_yticks(range(len(rows)), [(n + "  (pre-registered)" if n == cand else n) for n, _ in rows[::-1]], fontsize=14, color=INK)
+    ax.axvline(0.80, color=ORANGE, lw=2); ax.text(0.805, len(rows) - 0.45, "promotion line 0.80", color=ORANGE, fontsize=12)
+    ax.axvline(d["stats_only_probe_within_S4"], color=SUB, ls=(0, (4, 3)), lw=1.5); ax.text(d["stats_only_probe_within_S4"] + 0.005, -0.55, "photo statistics", color=SUB, fontsize=11)
+    ax.axvline(0.5, color=GRID, lw=1.5); ax.set_xlim(0.3, 1.05); ax.set_xlabel("AUC on S4 (338 photos, 138 pterygium), 95% bootstrap CI"); ax.grid(axis="x", color=GRID); ax.set_axisbelow(True); ax.tick_params(axis="y", length=0)
+    title = (f"Sealed Brazilian phone set: the pre-registered candidate ({cand}) scores {dec['candidate_s4_auc']:.2f}, "
+             f"so the phone path {'is promoted' if dec['promote_phone_path'] else 'stays in shadow mode'}")
+    if cv.exists():
+        title += f"; with local photos (in-domain CV) {c['fine_tuned_oof_auc_ci95'][0]:.2f}"
+    set_title(fig, title, "S4 opened once, after the decision rule was pushed (commit 5963f4c). The in-domain bar is a separate experiment: it measures the value of local phone photos and cannot promote anything.")
+    save(fig, "H9_s4_finalists", title, "S4 AUC of every finalist with the pre-registered candidate highlighted, the promotion line and the photo-statistics baseline; plus the in-domain fine-tuning estimate.",
+         ["docs/results/q4_s4_report.json", "docs/results/q4_preregistration.json", "docs/results/s4_indomain_cv.json"])
+
+
+def h10():
+    p = RES / "limbus_eval.json"
+    if not p.exists():
+        PENDING.append("H10_limbus_accuracy (needs limbus_eval.json)"); return
+    d = jload("limbus_eval.json"); mm = d.get("max_mm_vs_expert_limbus", {})
+    fig = new_fig("", ""); ax = fig.add_axes([0.07, 0.14, 0.52, 0.60]); ax2 = fig.add_axes([0.68, 0.14, 0.27, 0.60]); w = 0.36
+    groups = [("centre error\n(other eyes)", "other_eyes", "centre_err_pct_median"), ("centre error\n(pterygium eyes)", "pterygium", "centre_err_pct_median"),
+              ("radius error\n(other eyes)", "other_eyes", "radius_err_pct_median"), ("radius error\n(pterygium eyes)", "pterygium", "radius_err_pct_median")]
+    for j, (lab, col) in enumerate((("current fit (circle)", GRAY), ("robust limbus fit (LimbusScan)", BLUE))):
+        key = "baseline" if j == 0 else "robust"; xs = np.arange(len(groups)) + (j - 0.5) * w
+        v = [d[g][key][m] for _, g, m in groups]; ax.bar(xs, v, width=w * 0.92, color=col, label=lab)
+        for x, val in zip(xs, v): ax.text(x, val + 0.15, f"{val:.1f}", ha="center", fontsize=13, color=INK)
+    ax.set_xticks(range(len(groups)), [g[0] for g in groups], fontsize=13, color=INK); ax.set_ylabel("median error, % of the expert limbus radius"); ax.grid(axis="y", color=GRID); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=13)
+    if mm:
+        ax2.bar([0, 1], [mm["baseline_mae_mm"], mm["robust_mae_mm"]], color=[GRAY, BLUE], width=0.6)
+        for x, val in zip([0, 1], [mm["baseline_mae_mm"], mm["robust_mae_mm"]]): ax2.text(x, val + 0.01, f"{val:.2f} mm", ha="center", fontsize=14, color=INK)
+        ax2.set_xticks([0, 1], ["current", "robust"], fontsize=13, color=INK); ax2.set_ylabel("lesion-depth error from the limbus alone (mm)")
+        ax2.set_title(f"n={mm['n']} pterygium eyes", fontsize=14, color=INK, loc="left"); ax2.grid(axis="y", color=GRID); ax2.set_axisbelow(True)
+    title = (f"LimbusScan's robust limbus fit halves the measurement error against expert outlines ({mm['baseline_mae_mm']:.2f} -> {mm['robust_mae_mm']:.2f} mm)" if mm
+             else "LimbusScan's robust limbus fit against expert outlines")
+    set_title(fig, title, f"Sealed SLID test fold, n={d['n']} photos with an expert cornea outline. The fit ignores limbus points that touch the lesion (a pterygium hides part of the limbus).")
+    save(fig, "H10_limbus_accuracy", title, "Limbus centre and radius error against expert annotation, current vs robust fit, and the resulting lesion-depth error.", ["docs/results/limbus_eval.json"])
 
 
 # ------------------------------------------------------------------ S1 stress test (supporting)
@@ -333,14 +390,24 @@ def s1():
     ax.set_ylabel("AUC on the 182 test photos"); ax.set_title("Model: fine except when the eye is small", fontsize=16, color=INK, loc="left"); ax.grid(color=GRID); ax.set_axisbelow(True); ax.legend(frameon=False, fontsize=13, loc="lower left")
     ax2.set_ylim(-2, 102); ax2.set_xticks(range(5), ["clean", "mild", "medium", "strong", "severe"]); ax2.set_ylabel("% of photos sent to 'retake' by the gate"); ax2.set_title("Gate: catches blur and darkness, misses framing", fontsize=16, color=INK, loc="left"); ax2.grid(color=GRID); ax2.set_axisbelow(True)
     sm = d["small_eye_in_frame"]; ok = min(x["auc_all"] for c in ("blur", "low_light", "jpeg", "glare") for x in d[c][:4])
-    title = (f"Robust to blur, low light, JPEG and glare (AUC >= {ok:.2f}); fails when the eye is small in the frame "
-             f"(AUC {sm[3]['auc_all']:.2f} at 45% scale) and the gate flags only {sm[3]['pct_flagged_by_gate']:.0f}% of those photos")
-    set_title(fig, title, f"Sealed SLID test fold, production model, {meta['n']} photos ({meta['n_pos']} pterygia). Gate = quality + energy score only (segmenter checks not included).")
-    save(fig, "S1_stress_test", title, "AUC against corruption severity (blur, low light, JPEG, glare, small eye in frame) and the share of photos the gate sends to retake.", ["docs/results/stress_test.json", "ml/v3/preds/stress_A.csv"])
+    v3p = RES / "stress_test_v3gate.json"
+    if v3p.exists():  # v3 gate adds the YOLO eye-size check: dashed lines
+        v3 = jload("stress_test_v3gate.json")
+        for c in names:
+            ax2.plot([x["level"] for x in v3[c]], [x["pct_flagged_by_gate"] for x in v3[c]], "s--", color=cols[c], lw=2, ms=6)
+        ax2.set_title("Gate: solid = before, dashed = with the eye-size check", fontsize=15, color=INK, loc="left")
+        title = (f"Robust to blur, low light, JPEG and glare (AUC >= {ok:.2f}); when the eye is too small (AUC {sm[3]['auc_all']:.2f} at 45% scale) "
+                 f"the new eye-size check refuses {v3['small_eye_in_frame'][3]['pct_flagged_by_gate']:.0f}% of those photos (before: {sm[3]['pct_flagged_by_gate']:.0f}%)")
+    else:
+        title = (f"Robust to blur, low light, JPEG and glare (AUC >= {ok:.2f}); fails when the eye is small in the frame "
+                 f"(AUC {sm[3]['auc_all']:.2f} at 45% scale) and the gate flags only {sm[3]['pct_flagged_by_gate']:.0f}% of those photos")
+    set_title(fig, title, f"Sealed SLID test fold, production model, {meta['n']} photos ({meta['n_pos']} pterygia). Gate = quality + energy score (+ YOLO eye presence and size, dashed).")
+    save(fig, "S1_stress_test", title, "AUC against corruption severity and the share of photos the gate sends to retake, before and after adding the eye-size check.",
+         ["docs/results/stress_test.json", "docs/results/stress_test_v3gate.json", "ml/v3/preds/stress_A.csv"])
 
 
 def main() -> None:
-    for fn in (h1, h2, h3, h4, h5, h6, h7, h8, s1):
+    for fn in (h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, s1):
         try:
             fn()
         except Exception as e:  # one broken figure must not stop the others

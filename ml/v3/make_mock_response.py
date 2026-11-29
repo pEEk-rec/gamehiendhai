@@ -32,6 +32,7 @@ cases = {
     "validated_refer_slitlamp": (T / "slid_1640.jpg", {"mode": "validated", "eye_side": "right"}),
     "validated_monitor_with_symptoms": (T / "slid_2449.jpg", {"mode": "validated", "eye_side": "left", "symptoms": ["redness", "irritation"]}),
     "validated_temporal_location_flag": (T / "slid_2449.jpg", {"mode": "validated", "eye_side": "right"}),
+    "assisted_phone_flow": (T / "slid_1640.jpg", {"mode": "assisted", "eye_side": "right", "exposure_band": "high"}),
     "shadow_phone_flow": (T / "slid_1640.jpg", {"mode": "shadow", "eye_side": "left", "exposure_band": "high"}),
     "retake_non_eye": (SK / "flower.jpg", {"mode": "validated"}),
 }
