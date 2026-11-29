@@ -71,6 +71,11 @@ class Settings(BaseSettings):
     deepgram_api_key: str = ""
     deepgram_model: str = "nova-3"
 
+    # Sarvam AI (Indian state languages voice agent for ASHA portal)
+    sarvam_api_key: str = ""
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_speaker: str = "kavitha"
+
     # App
     app_base_url: str = "http://localhost:8000"
     clinic_timezone: str = "Asia/Kolkata"

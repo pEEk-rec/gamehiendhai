@@ -4,6 +4,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Camera, Check, MapPin, Search, Smartphone, Upload, UserPlus, X } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
+import { rememberV3, type Symptom } from "@/services/v3";
 import { AshaApiError, createScreening, getPatient, listPatients, previewFrame, type Patient, type PatientListItem } from "@/services/asha-api";
 import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, inputClass } from "@/components/asha/ui";
 import { PatientFields, emptyPatient, toPatientInput, validatePatient } from "@/components/asha/patient-form";
@@ -14,6 +15,9 @@ import { cn } from "@/lib/utils";
 const STEPS = ["Patient", "Sun exposure", "Eye check", "Photo"];
 
 type YesNo = "" | "yes" | "no";
+
+// Questionnaire answers that are v3 `symptoms` (docs/contracts.md).
+const SYMPTOM_OF = { redness: "redness", gritty_eyes: "irritation", watering: "watering", growth_noticed: "growth_noticed" } as const;
 
 const OUTDOOR = /(Farmer|Fisherman|Construction|vendor|Driver)/i;
 
@@ -50,7 +54,7 @@ function NewScreening() {
   const [a, setA] = useState({
     region_type: "", outdoor_work: "" as YesNo, outdoor_years: "", outdoor_hours_day: "", uses_sun_protection: "" as YesNo,
     can_read_write: "" as YesNo, smoker: "" as YesNo, kitchen_smoke: "" as YesNo, height_cm: "", weight_kg: "",
-    gritty_eyes: "" as YesNo, blurred_vision: "" as YesNo, redness: "" as YesNo, growth_noticed: "" as YesNo,
+    gritty_eyes: "" as YesNo, blurred_vision: "" as YesNo, redness: "" as YesNo, watering: "" as YesNo, growth_noticed: "" as YesNo,
     lesion_appearance: "", asha_grade: "",
   });
 
@@ -165,8 +169,11 @@ function NewScreening() {
         eye,
         ...(coords || {}),
         answers: { ...a, age: person.age, sex: person.sex, occupation: person.occupation },
+        symptoms: (Object.entries(SYMPTOM_OF) as [keyof typeof SYMPTOM_OF, Symptom][]).filter(([q]) => a[q] === "yes").map(([, sym]) => sym),
+        deployment_mode: "assisted", // phone photo (docs/contracts.md); "validated" only at a slit-lamp clinic
       };
       const result = await createScreening(token || "", photo, payload);
+      rememberV3(result.id, result.v3);
       setProgress(PIPELINE_PREVIEW.length);
       router.push(`/asha/screenings/${result.id}?new=1`);
     } catch (err) {
@@ -315,6 +322,7 @@ function NewScreening() {
               <YesNoField label="Gritty / sandy feeling in the eye?" value={a.gritty_eyes} onChange={(v) => setA({ ...a, gritty_eyes: v })} />
               <YesNoField label="Blurred vision?" value={a.blurred_vision} onChange={(v) => setA({ ...a, blurred_vision: v })} />
               <YesNoField label="Eye often red / irritated?" value={a.redness} onChange={(v) => setA({ ...a, redness: v })} />
+              <YesNoField label="Eye often watering?" value={a.watering} onChange={(v) => setA({ ...a, watering: v })} />
               <YesNoField label="Has noticed a growth on the eye?" value={a.growth_noticed} onChange={(v) => setA({ ...a, growth_noticed: v })} />
             </div>
             <Field label="Look at the eye. Which picture matches best? (your own check)">

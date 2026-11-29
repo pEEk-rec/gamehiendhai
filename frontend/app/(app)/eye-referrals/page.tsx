@@ -178,7 +178,7 @@ export default function EyeReferralsPage() {
               </button>
             </div>
 
-            {detail ? <ScreeningReport s={detail} /> : <p className="text-sm text-muted-foreground">Loading report...</p>}
+            {detail ? <ScreeningReport s={detail} doctorFeedback /> : <p className="text-sm text-muted-foreground">Loading report...</p>}
           </div>
         </div>
       )}

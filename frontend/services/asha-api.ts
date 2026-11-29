@@ -1,4 +1,5 @@
 import { apiBase } from "@/lib/api-base";
+import type { V3Decision } from "@/services/v3";
 // ASHA worker portal API client (pterygium screening). Every /api/asha call sends the
 // ASHA session token; the backend derives the worker from it.
 
@@ -96,6 +97,8 @@ export type Screening = {
   village: string | null;
   occupation: string | null;
   eye: "left" | "right" | "unknown";
+  /** v3 decision layer; present on the create response (stored copy is in image_result.v3). */
+  v3?: V3Decision | null;
   latitude: number | null;
   longitude: number | null;
   answers: Record<string, unknown>;
@@ -114,6 +117,8 @@ export type Screening = {
       cornea_found: boolean; pterygium_found: boolean; grade: number | null; encroachment_mm: number | null; fraction_to_pupil: number | null; side: string | null;
       r_cornea_px?: number; r_pupil_px?: number; apex_xy?: [number, number]; center_xy?: [number, number];
     };
+    /** v3 decision layer (trust gate, calibrated tier, LimbusScan); docs/FRONTEND_LIVE_DEMO.md. Absent on older screenings. */
+    v3?: V3Decision | null;
   };
   risk_result: {
     available: boolean;
@@ -376,6 +381,39 @@ export const updatePatient = (token: string, id: string, input: PatientInput) =>
   request<Patient>(`/asha/patients/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }, token);
 
 export const getModelsStatus = (token: string) => request<ModelsStatus>("/asha/models", {}, token);
+
+export type SupportedLanguage = {
+  code: string;
+  name: string;
+  native: string;
+  state: string;
+};
+
+export type VoiceSummary = {
+  screening_id: string;
+  person_name: string;
+  severity: Severity;
+  language_code: string;
+  language_name: string;
+  language_native: string;
+  state_region: string;
+  supported_languages: SupportedLanguage[];
+  condition: string;
+  remedies: string;
+  next_stage: string;
+  full_script: string;
+  audio_base64: string | null;
+  provider: "sarvam_ai" | "browser_speech_fallback";
+  sarvam_status: string;
+  has_sarvam_key: boolean;
+};
+
+export const getVoiceSummary = (token: string, screeningId: string, languageCode: string = "kn-IN", customApiKey?: string) =>
+  request<VoiceSummary>(
+    `/asha/screenings/${screeningId}/voice-summary`,
+    json({ language_code: languageCode, custom_api_key: customApiKey || null }),
+    token
+  );
 
 // Doctor inbox ------------------------------------------------------------------
 

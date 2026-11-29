@@ -4,6 +4,8 @@ import { useState } from "react";
 import { AlertTriangle, CalendarClock, CheckCircle2, Circle, CircleDashed, Info, ShieldAlert, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Guidance, PipelineStep, Screening } from "@/services/asha-api";
+import { recallV3, type V3Decision } from "@/services/v3";
+import { V3Result } from "@/components/v3-result";
 
 type LayerKey = "cornea" | "pupil" | "lesion" | "apex" | "attention";
 
@@ -26,6 +28,7 @@ export function EyeMarkers({ s }: { s: Screening }) {
     apex: !!m.apex,
     attention: !!img.attention_layer,
   };
+  const [view, setView] = useState<"markers" | "segmentation" | "heatmap">("markers");
   const [on, setOn] = useState<Record<LayerKey, boolean>>({ cornea: true, pupil: true, lesion: true, apex: true, attention: false });
   if (!img.photo) return null;
 
@@ -34,85 +37,138 @@ export function EyeMarkers({ s }: { s: Screening }) {
   // Label the tip on the side facing away from the pupil so it doesn't cover the cornea.
   const tipLabelLeft = m.apex && m.cornea ? m.apex.x < m.cornea.cx : true;
 
+  // Only this screening's own model outputs: a view is offered only when its image exists.
+  const views = ([
+    ["markers", "AI markers", img.photo],
+    ["segmentation", "Segmentation", img.segmentation],
+    ["heatmap", "Heatmap", img.heatmap],
+  ] as const).filter(([, , src]) => !!src);
+  const alt = view === "segmentation" ? img.segmentation : view === "heatmap" ? img.heatmap : null;
+
   return (
     <div className="space-y-3">
-      <div className="relative overflow-hidden rounded-lg border border-border bg-black/5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img.photo} alt="Eye photo" className="block w-full" />
-        {show("attention") && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img.attention_layer!} alt="" className="pointer-events-none absolute inset-0 h-full w-full mix-blend-multiply" />
-        )}
-        {show("lesion") && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={img.lesion_layer!} alt="" className="pointer-events-none absolute inset-0 h-full w-full [image-rendering:auto]" />
-        )}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-          {show("cornea") && m.cornea && (
-            <ellipse cx={m.cornea.cx * 100} cy={m.cornea.cy * 100} rx={m.cornea.rx * 100} ry={m.cornea.ry * 100}
-              fill="none" stroke="#22c55e" strokeWidth={2.5} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
-          )}
-          {show("pupil") && m.pupil && (
-            <ellipse cx={m.pupil.cx * 100} cy={m.pupil.cy * 100} rx={m.pupil.rx * 100} ry={m.pupil.ry * 100}
-              fill="none" stroke="#3b82f6" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
-          )}
-          {show("lesion") && m.lesion_box && (
-            <rect x={m.lesion_box.x0 * 100} y={m.lesion_box.y0 * 100} width={(m.lesion_box.x1 - m.lesion_box.x0) * 100}
-              height={(m.lesion_box.y1 - m.lesion_box.y0) * 100} fill="none" stroke="#ef4444" strokeWidth={1.5}
-              strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-          )}
-          {show("apex") && m.apex && m.cornea && (
-            <>
-              <line x1={m.apex.x * 100} y1={m.apex.y * 100} x2={m.cornea.cx * 100} y2={m.cornea.cy * 100}
-                stroke="#facc15" strokeWidth={2} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
-              <circle cx={m.apex.x * 100} cy={m.apex.y * 100} r={0.9} fill="#facc15" stroke="#1f1916" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-            </>
-          )}
-        </svg>
-        {show("apex") && m.apex && meas && (
-          <div
-            className="absolute -translate-y-1/2 rounded-md bg-[#1f1916]/85 px-2 py-1 text-[11px] font-medium leading-tight text-white shadow"
-            style={{ top: `${m.apex.y * 100}%`, ...(tipLabelLeft ? { right: `${(1 - m.apex.x) * 100 + 2}%` } : { left: `${m.apex.x * 100 + 2}%` }) }}
-          >
-            Tip of growth
-            <br />
-            {meas.mm != null ? `${meas.mm} mm onto cornea` : ""}
-            {meas.grade != null && <span className="text-[#facc15]"> &middot; G{meas.grade}</span>}
-          </div>
-        )}
-        {show("pupil") && m.pupil && (
-          <div className="absolute -translate-x-1/2 rounded bg-[#3b82f6]/85 px-1.5 py-0.5 text-[10px] text-white"
-            style={{ left: `${m.pupil.cx * 100}%`, top: `${(m.pupil.cy + m.pupil.ry) * 100 + 1.5}%` }}>
-            Pupil
-          </div>
-        )}
-        {show("cornea") && m.cornea && (
-          <div className="absolute -translate-x-1/2 -translate-y-full rounded bg-[#22c55e]/85 px-1.5 py-0.5 text-[10px] text-white"
-            style={{ left: `${m.cornea.cx * 100}%`, top: `${(m.cornea.cy - m.cornea.ry) * 100 - 1}%` }}>
-            Cornea edge
-          </div>
-        )}
-      </div>
+      {views.length > 1 && (
+        <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs print:hidden" role="group" aria-label="Photo view">
+          {views.map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)}
+              className={cn("rounded px-2.5 py-1", view === k ? "bg-background font-medium text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground")}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Marker layers">
-        {LAYERS.filter((l) => available[l.key]).map((l) => (
-          <button
-            key={l.key}
-            type="button"
-            aria-pressed={on[l.key]}
-            onClick={() => setOn((o) => ({ ...o, [l.key]: !o[l.key] }))}
-            className={cn("inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-opacity",
-              on[l.key] ? "border-foreground/30 bg-background" : "border-border opacity-50")}
-          >
-            <span className={cn("inline-block size-3 rounded-full", l.swatch)} />
-            {l.label}
-          </button>
-        ))}
-        {!Object.values(available).some(Boolean) && (
-          <p className="text-xs text-muted-foreground">No AI markers for this photo (image models were not available or the eye was not found).</p>
-        )}
-      </div>
+      {alt ? (
+        <div className="space-y-1">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={alt} alt={view === "segmentation" ? "Segmentation mask" : "Attention heatmap"} className="block w-full rounded-lg border border-border" />
+          <p className="text-[11px] text-muted-foreground">
+            {view === "segmentation" ? "Model mask: green cornea, red growth, blue pupil." : "Where the photo model looked: warmer areas mattered more."}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="relative overflow-hidden rounded-lg border border-border bg-black/5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={img.photo} alt="Eye photo" className="block w-full" />
+            {show("attention") && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={img.attention_layer!} alt="" className="pointer-events-none absolute inset-0 h-full w-full mix-blend-multiply" />
+            )}
+            {show("lesion") && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={img.lesion_layer!} alt="" className="pointer-events-none absolute inset-0 h-full w-full [image-rendering:auto]" />
+            )}
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+              {show("cornea") && m.cornea && (
+                <ellipse cx={m.cornea.cx * 100} cy={m.cornea.cy * 100} rx={m.cornea.rx * 100} ry={m.cornea.ry * 100}
+                  fill="none" stroke="#22c55e" strokeWidth={2.5} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" />
+              )}
+              {show("pupil") && m.pupil && (
+                <ellipse cx={m.pupil.cx * 100} cy={m.pupil.cy * 100} rx={m.pupil.rx * 100} ry={m.pupil.ry * 100}
+                  fill="none" stroke="#3b82f6" strokeWidth={2.5} vectorEffect="non-scaling-stroke" />
+              )}
+              {show("lesion") && m.lesion_box && (
+                <rect x={m.lesion_box.x0 * 100} y={m.lesion_box.y0 * 100} width={(m.lesion_box.x1 - m.lesion_box.x0) * 100}
+                  height={(m.lesion_box.y1 - m.lesion_box.y0) * 100} fill="none" stroke="#ef4444" strokeWidth={1.5}
+                  strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+              )}
+              {show("apex") && m.apex && m.cornea && (
+                <>
+                  <line x1={m.apex.x * 100} y1={m.apex.y * 100} x2={m.cornea.cx * 100} y2={m.cornea.cy * 100}
+                    stroke="#facc15" strokeWidth={2} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+                  <circle cx={m.apex.x * 100} cy={m.apex.y * 100} r={0.9} fill="#facc15" stroke="#1f1916" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+                </>
+              )}
+            </svg>
+            {show("apex") && m.apex && meas && (
+              <div
+                className="absolute -translate-y-1/2 rounded-md bg-[#1f1916]/85 px-2 py-1 text-[11px] font-medium leading-tight text-white shadow"
+                style={{ top: `${m.apex.y * 100}%`, ...(tipLabelLeft ? { right: `${(1 - m.apex.x) * 100 + 2}%` } : { left: `${m.apex.x * 100 + 2}%` }) }}
+              >
+                Tip of growth
+                <br />
+                {meas.mm != null ? `${meas.mm} mm onto cornea` : ""}
+                {meas.grade != null && <span className="text-[#facc15]"> &middot; G{meas.grade}</span>}
+              </div>
+            )}
+            {show("pupil") && m.pupil && (
+              <div className="absolute -translate-x-1/2 rounded bg-[#3b82f6]/85 px-1.5 py-0.5 text-[10px] text-white"
+                style={{ left: `${m.pupil.cx * 100}%`, top: `${(m.pupil.cy + m.pupil.ry) * 100 + 1.5}%` }}>
+                Pupil
+              </div>
+            )}
+            {show("cornea") && m.cornea && (
+              <div className="absolute -translate-x-1/2 -translate-y-full rounded bg-[#22c55e]/85 px-1.5 py-0.5 text-[10px] text-white"
+                style={{ left: `${m.cornea.cx * 100}%`, top: `${(m.cornea.cy - m.cornea.ry) * 100 - 1}%` }}>
+                Cornea edge
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Marker layers">
+            {LAYERS.filter((l) => available[l.key]).map((l) => (
+              <button
+                key={l.key}
+                type="button"
+                aria-pressed={on[l.key]}
+                onClick={() => setOn((o) => ({ ...o, [l.key]: !o[l.key] }))}
+                className={cn("inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-opacity",
+                  on[l.key] ? "border-foreground/30 bg-background" : "border-border opacity-50")}
+              >
+                <span className={cn("inline-block size-3 rounded-full", l.swatch)} />
+                {l.label}
+              </button>
+            ))}
+            {!Object.values(available).some(Boolean) && (
+              <p className="text-xs text-muted-foreground">No AI markers for this photo (image models were not available or the eye was not found).</p>
+            )}
+          </div>
+        </>
+      )}
     </div>
+  );
+}
+
+/** The screening's v3 block (screening.v3, else the stored image_result.v3), with the LimbusScan images
+ *  from this session's create response when the stored copy has none. */
+export function screeningV3(s: Screening): V3Decision | null {
+  const v = s.v3 ?? s.image_result?.v3 ?? null;
+  if (!v) return null;
+  const fresh = typeof window !== "undefined" ? recallV3(s.id) : null;
+  if (!fresh?.limbus_scan || !v.limbus_scan || v.limbus_scan.overlay_png || v.limbus_scan.strip_png) return v;
+  return { ...v, limbus_scan: { ...v.limbus_scan, overlay_png: fresh.limbus_scan.overlay_png, strip_png: fresh.limbus_scan.strip_png } };
+}
+
+/** AI decision card for the ASHA / doctor result screen. Nothing when the screening has no v3 block (older or failed). */
+export function ScreeningDecision({ s, feedback }: { s: Screening; feedback: boolean }) {
+  const v = screeningV3(s);
+  if (!v) return null;
+  return (
+    <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+      <h2 className="mb-3 text-sm font-semibold">AI decision</h2>
+      <V3Result v={v} feedback={feedback} />
+    </section>
   );
 }
 

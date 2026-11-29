@@ -166,10 +166,12 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
   const capture = () => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
+    // Keep only the eye, not the face and room around it.
+    const [x, y, cw, ch] = eyeCrop(preview, [video.videoWidth, video.videoHeight]);
     const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.width = cw;
+    canvas.height = ch;
+    canvas.getContext("2d")?.drawImage(video, x, y, cw, ch, 0, 0, cw, ch);
     canvas.toBlob(
       (blob) => {
         if (!blob) { setError("Could not capture the photo. Try again."); return; }
@@ -356,6 +358,27 @@ function guideGeometry([w, h]: [number, number]) {
   const gw = Math.min(w * 0.8, h * 1.45); // eye width on screen
   const gh = gw * 0.56; // almond height (corner to corner is gw)
   return { cx: w / 2, cy: h / 2, gw, gh, iris: gh * 0.42 };
+}
+
+// The part of the frame that is saved: a 4:3 box around the cornea the live
+// check found (about three corneas wide, so the white of the eye on both sides
+// stays in), or around the guide box when no cornea was found.
+const MIN_CROP_SIDE = 800;
+
+function eyeCrop(preview: FramePreview | null, [w, h]: [number, number]): [number, number, number, number] {
+  const g = guideGeometry([w, h]);
+  let cx = g.cx, cy = g.cy, cw = g.gw * 1.15;
+  const box = preview?.cornea_found ? preview.cornea_box : null;
+  if (box) {
+    cx = ((box[0] + box[2]) / 2) * w;
+    cy = ((box[1] + box[3]) / 2) * h;
+    cw = (box[2] - box[0]) * w * 3;
+  }
+  cw = Math.min(w, h * 4 / 3, Math.max(cw, Math.min(MIN_CROP_SIDE, w)));
+  const ch = cw * 3 / 4;
+  const x = Math.min(Math.max(cx - cw / 2, 0), w - cw);
+  const y = Math.min(Math.max(cy - ch / 2, 0), h - ch);
+  return [Math.round(x), Math.round(y), Math.round(cw), Math.round(ch)];
 }
 
 type GuideTone = "idle" | "ok" | "adjust";

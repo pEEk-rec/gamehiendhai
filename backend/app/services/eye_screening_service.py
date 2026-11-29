@@ -1266,6 +1266,20 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
     return result
 
 
+def attach_v3(screening_id: str, block: dict[str, Any] | None) -> None:
+    """Store the v3 decision block (tier, trust gate, LimbusScan) with the screening so it is there on reload."""
+    if not block:
+        return
+    block = dict(block)
+    if isinstance(block.get("limbus_scan"), dict):  # drop the large data-URI images; the screening keeps its own photo / overlay
+        block["limbus_scan"] = {k: v for k, v in block["limbus_scan"].items() if k not in ("strip_png", "overlay_png")}
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            "UPDATE eye_screenings SET image_result = COALESCE(image_result, '{}'::jsonb) || jsonb_build_object('v3', %s::jsonb) WHERE id = %s",
+            (Json(_jsonable(block)), screening_id),
+        )
+
+
 def _b64(path: str | None, mime: str = "image/jpeg") -> str | None:
     if not path:
         return None

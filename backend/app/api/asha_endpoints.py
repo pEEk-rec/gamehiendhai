@@ -65,6 +65,11 @@ class ReferralUpdate(BaseModel):
     doctor_note: str | None = Field(default=None, max_length=2000)
 
 
+class VoiceSummaryRequest(BaseModel):
+    language_code: str = "hi-IN"
+    custom_api_key: str | None = None
+
+
 # --- auth -------------------------------------------------------------------
 
 
@@ -185,6 +190,9 @@ async def create_screening(
     if isinstance(res, dict):
         try:
             res["v3"] = await run_in_threadpool(_v3_block, form, data)
+            if res["v3"] and res.get("id"):
+                await run_in_threadpool(svc.attach_v3, str(res["id"]), res["v3"])
+                res.setdefault("image_result", {})["v3"] = res["v3"]
         except Exception:
             import logging
             logging.getLogger(__name__).warning("v3 block failed", exc_info=True)
@@ -230,6 +238,42 @@ async def screening_report(screening_id: str, worker=Depends(require_asha)):
     """The report saved when this screening's result came in."""
     try:
         return HTMLResponse(await run_in_threadpool(lambda: svc.screening_report_html(screening_id, worker_id=str(worker["id"]))))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.post("/asha/screenings/{screening_id}/voice-summary")
+async def get_screening_voice_summary(
+    screening_id: str,
+    body: VoiceSummaryRequest | None = None,
+    language_code: str | None = Query(default=None),
+    worker=Depends(require_asha),
+):
+    """
+    Returns a compact voice briefing (Condition, Remedies, Next Stage) in any
+    Indian state language, powered by Sarvam AI.
+    """
+    try:
+        screening = await run_in_threadpool(lambda: svc.get_screening(screening_id, worker_id=str(worker["id"]), with_images=False))
+        lang = (body and body.language_code) or language_code or "kn-IN"
+        custom_key = body.custom_api_key if body else None
+        from app.services.sarvam_voice_service import get_voice_summary
+        return await run_in_threadpool(get_voice_summary, screening, lang, custom_key)
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.get("/asha/screenings/{screening_id}/voice-summary")
+async def get_screening_voice_summary_get(
+    screening_id: str,
+    language_code: str = Query(default="kn-IN"),
+    worker=Depends(require_asha),
+):
+    """GET variant of the voice summary endpoint."""
+    try:
+        screening = await run_in_threadpool(lambda: svc.get_screening(screening_id, worker_id=str(worker["id"]), with_images=False))
+        from app.services.sarvam_voice_service import get_voice_summary
+        return await run_in_threadpool(get_voice_summary, screening, language_code)
     except AshaError as exc:
         return _err(exc)
 

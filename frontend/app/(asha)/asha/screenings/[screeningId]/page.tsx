@@ -8,10 +8,11 @@ import { useLocalAuth } from "@/lib/local-auth";
 import { AshaApiError, getScreening, getScreeningReportHtml, referScreening, type Screening } from "@/services/asha-api";
 import { ReportButtons, reportFilename } from "@/components/asha/report-actions";
 import { Card, DoctorCard, ErrorBanner, ScreeningReport, formatWhen } from "@/components/asha/ui";
+import { AshaVoiceAgent, languageForState } from "@/components/asha/voice-agent";
 
 export default function ScreeningDetail() {
   const { screeningId } = useParams<{ screeningId: string }>();
-  const { token, logout } = useLocalAuth();
+  const { token, user, logout } = useLocalAuth();
   const [s, setS] = useState<Screening | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
@@ -79,6 +80,8 @@ export default function ScreeningDetail() {
       <ScreeningReport
         s={s}
         footer={
+          <>
+          <AshaVoiceAgent token={token || ""} screeningId={screeningId} defaultLanguage={languageForState(user?.state)} />
           <Card title="Referral to eye doctor">
             {s.referrals.length > 0 && (
               <ul className="mb-4 space-y-2">
@@ -126,6 +129,7 @@ export default function ScreeningDetail() {
               </div>
             )}
           </Card>
+          </>
         }
       />
     </div>

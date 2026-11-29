@@ -3,7 +3,7 @@
 import { AlertTriangle, Info, MapPin, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EyeDoctor, Screening, Severity } from "@/services/asha-api";
-import { EyeMarkers, GuidanceCard } from "@/components/asha/result";
+import { EyeMarkers, GuidanceCard, ScreeningDecision } from "@/components/asha/result";
 import { GradingCard } from "@/components/asha/grading-card";
 import { ReportDetails } from "@/components/asha/report-details";
 
@@ -83,8 +83,9 @@ export function DoctorCard({ doctor, action }: { doctor: EyeDoctor; action?: Rea
 
 /** Full screening report, shared by the ASHA portal and the doctor's referral inbox.
  *  Order: verdict and key numbers, photo and grade side by side, what to do,
- *  the referral (footer), then supporting detail behind tabs. */
-export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.ReactNode }) {
+ *  the referral (footer), then supporting detail behind tabs. The v3 AI decision (tier, LimbusScan) sits under the verdict;
+ *  doctor feedback buttons appear only where a doctor reads the report. */
+export function ScreeningReport({ s, footer, doctorFeedback = false }: { s: Screening; footer?: React.ReactNode; doctorFeedback?: boolean }) {
   const ir = s.image_result || ({} as Screening["image_result"]);
   const p = s.pterygium_probability;
   const ref = s.referrals?.[s.referrals.length - 1];
@@ -111,6 +112,8 @@ export function ScreeningReport({ s, footer }: { s: Screening; footer?: React.Re
           )}
         </dl>
       </section>
+
+      <ScreeningDecision s={s} feedback={doctorFeedback} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Eye photo with AI markers">
