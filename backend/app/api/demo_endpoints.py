@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
-from app.services import eye_localize, limbus_scan, shadow_log, v3_decision
+from app.services import eye_detector, eye_localize, limbus_scan, shadow_log, v3_decision
 from app.services import eye_screening_service as svc
 
 router = APIRouter(tags=["demo"])
@@ -75,8 +75,22 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
     # Quality is judged on the photo as taken. Slit-lamp photos are naturally soft (measured: sharpness never below 4.4 on 120 held-out
     # photos, 12 would reject 15%), so validated mode fails only on real blur; phone photos keep the stricter default.
     quality = svc.image_quality(img, blur_fail_below=4.0 if mode == "validated" else 12.0)
+    # YOLO eye gate (ml_models/eye_gate.json, calibrated: keeps 98% of held-out real eyes, accepts 0.7% of unseen non-eye photos)
+    det = eye_detector.detect(img) if eye_detector.available() else None
+    gate_cfg = eye_detector.gate_config(); eye_reasons: list[str] = []
+    if det is not None:
+        if det["eye"]["score"] < gate_cfg["eye_conf_threshold"]:
+            eye_reasons.append("No eye found in the photo. Fill the frame with one open eye, looking straight ahead.")
+        elif gate_cfg.get("min_eye_width_frac") and det["eye_width_frac"] < gate_cfg["min_eye_width_frac"]:
+            eye_reasons.append("The eye is too small in the photo: move closer so the eye fills more of the frame.")
     # Eye cropping is applied to phone (shadow) photos only: slit-lamp photos are already close-ups and cropping them lowered accuracy
-    crop = eye_localize.crop_eye(img) if mode == "shadow" else {"image": img, "method": "passthrough", "iris_radius_px": None}
+    if mode == "shadow" and det is not None and not eye_reasons:
+        cimg, cmethod = eye_detector.crop_eye(img, det)
+        crop = {"image": cimg, "method": cmethod, "iris_radius_px": None}
+    elif mode == "shadow" and det is None:
+        crop = eye_localize.crop_eye(img)  # detector not installed: MediaPipe fallback
+    else:
+        crop = {"image": img, "method": "passthrough", "iris_radius_px": None}
     shown = crop["image"]
     t_m = time.perf_counter()
     analysis = svc.analyze_image(shown)
@@ -85,7 +99,7 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
         return {"ok": False, "error": "Image models are not installed on the server."}
     grading = analysis.get("grading") or {}
     if analysis.get("labels") is not None and not grading.get("cornea_found"):
-        if mode == "shadow" and crop["method"] == "mediapipe":  # an eye WAS found by the localiser; only the size measurement is missing
+        if mode == "shadow" and crop["method"] in ("mediapipe", "yolo_eye"):  # an eye WAS found by the localiser; only the size measurement is missing
             quality["issues"].append({"check": "eye_found", "level": "warn",
                                       "message": "Could not outline the cornea in this phone photo, so the growth size is not measured."})
         else:
@@ -94,7 +108,8 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
     fail = any(i["level"] == "fail" for i in quality["issues"] if i["check"] in {"resolution", "exposure", "blur", "eye_found"})
     # v3 trust gate: quality failures + "unlike the photos the model was built on" (energy score). Provisional threshold.
     trust = v3_decision.trust_gate(quality=quality, energy=analysis.get("energy"),
-                                   geometry_reason=v3_decision.eye_geometry(analysis["labels"]) if analysis.get("labels") is not None else None)
+                                   geometry_reason=v3_decision.eye_geometry(analysis["labels"]) if analysis.get("labels") is not None else None,
+                                   extra_reasons=eye_reasons)
     if not trust["passed"] and not fail:
         quality["issues"].append({"check": "unfamiliar_photo", "level": "fail", "message": trust["reasons"][-1]})
     fail = fail or not trust["passed"]
@@ -170,6 +185,7 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
                                      atypical_location=atypical, symptoms=opts.get("symptoms")))
     result["mm_method"] = "grading_circle" if grading.get("pterygium_found") else None
     result["eye_crop"] = {"method": crop["method"], "iris_radius_px": crop["iris_radius_px"]}
+    result["eye_detection"] = None if det is None else {"eye_score": det["eye"]["score"], "eye_width_frac": det["eye_width_frac"], "threshold": gate_cfg["eye_conf_threshold"]}
     if mode == "shadow":  # shadow mode: log the AI estimate silently (no image, no personal data) so it can be compared with the doctor's label
         try:
             result["case_id"] = shadow_log.log_prediction(ai_tier_estimate=result["ai_tier_estimate"], p_calibrated=result["p_calibrated"],

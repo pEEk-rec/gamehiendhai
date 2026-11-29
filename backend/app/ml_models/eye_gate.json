@@ -1,0 +1,6 @@
+{
+  "eye_conf_threshold": 0.286,
+  "min_eye_width_frac": 0.35,
+  "min_eye_width_note": "Eye box narrower than 35% of the photo -> 'move closer' (stress test: accuracy collapses when the eye is small; 15% of S4 photos fall below). PROVISIONAL.",
+  "calibration": "docs/results/eye_gate_calibration.json"
+}

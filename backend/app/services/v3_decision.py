@@ -70,8 +70,9 @@ def eye_geometry(labels) -> str | None:
     return None
 
 
-def trust_gate(*, quality: dict[str, Any], energy: float | None, geometry_reason: str | None = None) -> dict[str, Any]:
-    reasons: list[str] = []
+def trust_gate(*, quality: dict[str, Any], energy: float | None, geometry_reason: str | None = None,
+               extra_reasons: list[str] | None = None) -> dict[str, Any]:
+    reasons: list[str] = list(extra_reasons or [])  # YOLO eye gate: no eye / eye too small
     for i in quality.get("issues", []):
         if i["level"] == "fail" and i["check"] in {"resolution", "exposure", "blur", "eye_found"}:
             reasons.append(i["message"])
