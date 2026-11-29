@@ -19,13 +19,6 @@ from starlette.concurrency import run_in_threadpool
 
 import app.services.postgres_service as db
 from app.core.config import settings
-from app.services.blood_campaign_service import (
-    default_batch_size,
-    get_blood_campaign_map_points,
-    get_blood_campaign_snapshot,
-    ingest_blood_excel,
-    start_blood_campaign,
-)
 from app.services import outbreak_service
 from app.services.workflow_engine import execute_workflow
 from app.services.workflow_ai_builder_service import (
@@ -688,42 +681,6 @@ class LabEventRequest(BaseModel):
     patient_id: str
     doctor_id: str | None = None
     metadata: dict[str, Any] = Field(default_factory=dict)
-
-
-class BloodCampaignStartRequest(BaseModel):
-    doctor_id: str
-    blood_type: str
-    recipient_name: str
-    reason: str | None = None
-    patient_location: str | None = None
-    batch_size: int = Field(default=3, ge=1, le=10)
-
-
-class BloodRequestCreate(BaseModel):
-    """What a doctor fills in on the Blood Request form."""
-
-    doctor_id: str
-    blood_type: str = Field(pattern=r"^(A|B|AB|O)[+-]$")
-    component: str = Field(
-        default="whole_blood", pattern="^(whole_blood|packed_rbc|platelets|plasma)$"
-    )
-    units_needed: int = Field(default=1, ge=1, le=20)
-    urgency: str = Field(default="urgent", pattern="^(emergency|urgent|planned)$")
-    required_by: datetime | None = None
-    recipient_name: str = Field(min_length=1, max_length=200)
-    patient_id: str | None = None
-    reason: str | None = Field(default=None, max_length=1000)
-    # The requesting body: who is asking, where they are (used for the search
-    # radius) and who to contact.
-    hospital_name: str = Field(min_length=1, max_length=200)
-    ward: str | None = Field(default=None, max_length=200)
-    hospital_location: str = Field(min_length=1, max_length=500)
-    contact_name: str = Field(min_length=1, max_length=200)
-    contact_phone: str = Field(min_length=6, max_length=20)
-    # Where to look for blood: individual donors, blood-storing organizations,
-    # or either (nearest first). Calling stops at radius_km from the hospital.
-    source: str = Field(default="donors", pattern="^(donors|orgs|any)$")
-    radius_km: float = Field(default=20, gt=0, le=100)
 
 
 # ---------------------------------------------------------------------------
@@ -3898,140 +3855,6 @@ async def run_follow_up_cron_job_now(job_id: str):
 
 
 # ---------------------------------------------------------------------------
-# Blood campaign upload and orchestration
-# ---------------------------------------------------------------------------
-
-
-@router.post("/blood-campaigns/upload")
-async def upload_blood_campaign_sheet(
-    file: UploadFile = File(...),
-    doctor_id: str = Form(...),
-):
-    await _resolve_doctor_or_404_async(doctor_id)
-
-    if not file.filename or not file.filename.lower().endswith(".xlsx"):
-        raise HTTPException(status_code=400, detail="Only .xlsx files are accepted")
-
-    contents = await file.read()
-    if len(contents) > 10 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="Excel file must be under 10 MB")
-
-    try:
-        result = await _run_db_call(ingest_blood_excel, doctor_id, contents)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("Blood campaign upload failed doctor_id=%s", doctor_id)
-        raise HTTPException(status_code=500, detail=f"Upload failed: {exc}") from exc
-
-    return {
-        "doctor_id": doctor_id,
-        **result,
-    }
-
-
-@router.get("/blood-campaigns/donors")
-async def list_blood_campaign_donors(doctor_id: str):
-    await _resolve_doctor_or_404_async(doctor_id)
-    return await _run_db_call(db.list_blood_donors, doctor_id)
-
-
-@router.get("/blood-campaigns/ngos")
-async def list_blood_campaign_ngos(doctor_id: str):
-    await _resolve_doctor_or_404_async(doctor_id)
-    return await _run_db_call(db.list_blood_orgs, doctor_id)
-
-
-@router.get("/blood-campaigns/orgs")
-async def list_blood_campaign_orgs(doctor_id: str):
-    await _resolve_doctor_or_404_async(doctor_id)
-    return await _run_db_call(db.list_blood_orgs, doctor_id)
-
-
-@router.post("/blood-campaigns/start", status_code=201)
-async def start_blood_campaign_endpoint(body: BloodCampaignStartRequest):
-    await _resolve_doctor_or_404_async(body.doctor_id)
-
-    try:
-        campaign = await start_blood_campaign(
-            doctor_id=body.doctor_id,
-            blood_type=body.blood_type,
-            recipient_name=body.recipient_name,
-            reason=body.reason,
-            patient_location=body.patient_location,
-            batch_size=body.batch_size,
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("Failed to start blood campaign")
-        raise HTTPException(
-            status_code=500, detail=f"Failed to start campaign: {exc}"
-        ) from exc
-
-    return {
-        "campaign_id": campaign.get("id"),
-        "status": campaign.get("status"),
-    }
-
-
-@router.post("/blood-requests", status_code=201)
-async def create_blood_request(body: BloodRequestCreate):
-    """Doctor raises a blood request; donor calling starts immediately.
-
-    The request is stored as a blood campaign so it reuses the donor-calling
-    engine. Calling continues until ``units_needed`` donors have accepted.
-    """
-    doctor = await _resolve_doctor_or_404_async(body.doctor_id)
-
-    if body.required_by and body.required_by < datetime.now(timezone.utc) - timedelta(minutes=5):
-        raise HTTPException(status_code=400, detail="'Required by' is in the past")
-
-    if body.patient_id:
-        patient = await _run_db_call(db.get_patient, body.patient_id)
-        if not patient or str(patient.get("doctor_id")) != str(doctor["id"]):
-            raise HTTPException(status_code=404, detail="Patient not found for this doctor")
-
-    try:
-        campaign = await start_blood_campaign(
-            doctor_id=str(doctor["id"]),
-            blood_type=body.blood_type,
-            recipient_name=body.recipient_name,
-            reason=body.reason,
-            patient_location=(body.hospital_location or "").strip() or None,
-            batch_size=default_batch_size(body.urgency),
-            request_details={
-                "component": body.component,
-                "units_needed": body.units_needed,
-                "urgency": body.urgency,
-                "required_by": body.required_by.isoformat() if body.required_by else None,
-                "hospital_name": (body.hospital_name or "").strip() or None,
-                "ward": (body.ward or "").strip() or None,
-                "contact_name": (body.contact_name or "").strip() or None,
-                "contact_phone": (body.contact_phone or "").strip() or None,
-                "patient_id": body.patient_id or None,
-                "source": body.source,
-                "radius_km": body.radius_km,
-            },
-        )
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-    except Exception as exc:
-        logger.exception("Failed to create blood request doctor_id=%s", body.doctor_id)
-        raise HTTPException(
-            status_code=500, detail=f"Failed to create blood request: {exc}"
-        ) from exc
-
-    return {"request_id": str(campaign.get("id")), "status": campaign.get("status")}
-
-
-@router.get("/blood-requests")
-async def list_blood_requests(doctor_id: str):
-    doctor = await _resolve_doctor_or_404_async(doctor_id)
-    return await _run_db_call(db.list_blood_requests, str(doctor["id"]))
-
-
-# ---------------------------------------------------------------------------
 # Outbreak Watch: symptom clusters from AI call data
 # ---------------------------------------------------------------------------
 
@@ -4047,12 +3870,7 @@ class OutbreakBriefEmailRequest(BaseModel):
 
 
 def _outbreak_summary(doctor_id: str) -> dict[str, Any]:
-    # Donors are stored under the resolved doctor id; reports under the id the app sends.
-    donor_ids = [doctor_id]
-    doctor = db.resolve_doctor(doctor_id)
-    if doctor:
-        donor_ids.append(str(doctor["id"]))
-    return outbreak_service.get_outbreak_summary(doctor_id, donor_ids)
+    return outbreak_service.get_outbreak_summary(doctor_id)
 
 
 @router.get("/outbreak/summary")
@@ -4096,22 +3914,6 @@ async def email_outbreak_brief(body: OutbreakBriefEmailRequest):
         logger.warning("Outbreak brief email failed: %s", exc)
         raise HTTPException(status_code=502, detail="Email isn't configured or the mail server refused it.")
     return {"sent": True, "to_email": to_email}
-
-
-@router.get("/blood-campaigns/{campaign_id}/map")
-async def get_blood_campaign_map(campaign_id: str):
-    payload = await _run_db_call(get_blood_campaign_map_points, campaign_id)
-    if not payload:
-        raise HTTPException(status_code=404, detail="Campaign not found")
-    return payload
-
-
-@router.get("/blood-campaigns/{campaign_id}")
-async def get_blood_campaign_status(campaign_id: str):
-    payload = await _run_db_call(get_blood_campaign_snapshot, campaign_id)
-    if not payload:
-        raise HTTPException(status_code=404, detail="Campaign not found")
-    return payload
 
 
 # ---------------------------------------------------------------------------

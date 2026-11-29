@@ -19,10 +19,9 @@ uploaded      of range      book slot     doctor summary
 - **Appointment scheduling**: doctor availability slots with atomic reserve/book, rescheduling, cancellation and optional Google Calendar events.
 - **Lab report processing**: upload a PDF or a photo of a report, extract structured values, detect abnormal results and trigger workflows from them.
 - **Automated follow-ups**: a background scheduler retries the workflow when a call ends without a booking.
-- **Blood donation campaigns**: upload donor and NGO lists, match compatible and eligible donors, call them in batches, and view the results on a map.
-- **Outbreak Watch**: symptoms patients mention on AI calls (English, Hindi, Kannada) are grouped into syndromes by locality. Each area's last 7 days are tested against its previous 28 (Poisson), flagged areas appear as red/amber zones on a map of any city (localities outside the built-in Hubli–Dharwad list are geocoded with OpenStreetMap and cached), and a dengue rise feeds a platelet demand forecast. Area-level reports can be emailed to a health officer.
+- **Outbreak Watch**: symptoms patients mention on AI calls (English, Hindi, Kannada) are grouped into syndromes by locality. Each area's last 7 days are tested against its previous 28 (Poisson), flagged areas appear as red/amber zones on a map of any city (localities outside the built-in Hubli–Dharwad list are geocoded with OpenStreetMap and cached), and dengue-like illness gets a week-over-week trend with a projection for next week. Area-level reports can be emailed to a health officer.
 - **Patient portal**: patients sign up, view their reports and appointments, book slots and join chat/video teleconsultations.
-- **ASHA pterygium screening** (`/asha`): ASHA workers register patients, photograph an eye and answer a 3-minute questionnaire. An AI pipeline checks photo quality, detects pterygium, measures how far it has grown toward the pupil (grade 1-3, mm), scores risk and progression, and explains the result with markers drawn on the eye and plain-language next steps. High-severity cases are sent automatically to the nearest ophthalmologist, who reviews them under **Eye Referrals**. Models and datasets: [ml/README.md](ml/README.md).
+- **ASHA pterygium screening** (`/asha`): ASHA workers register patients, photograph an eye and answer a 3-minute questionnaire. An AI pipeline checks photo quality, detects pterygium, measures how far it has grown toward the pupil (grade 1-3, mm), scores risk and progression, and explains the result with markers drawn on the eye and plain-language next steps. While the camera is open, each live frame is checked about once a second (blur, light, whether the eye is in frame, and the models' first read of any growth), so the worker knows the photo is usable before capturing. Each patient has a per-eye **screening timeline** showing growth in mm across visits. High-severity cases are sent automatically to the nearest ophthalmologist, who reviews them under **Eye Referrals**. A public demo of the models is at `/demo`. Models and datasets: [ml/README.md](ml/README.md).
 - **Doctor dashboard**: patients, call logs with transcripts, appointments, availability, follow-ups and an audit log.
 - **Email**: OTP sign-up/login and report/notification delivery over SMTP.
 - **Speech-to-text**: Deepgram transcription for voice input in the workflow builder.
@@ -31,9 +30,9 @@ uploaded      of range      book slot     doctor summary
 
 | Type | Nodes |
 |---|---|
-| Triggers | `lab_results_received`, `bloodwork_received`, `imaging_results_ready`, `abnormal_result_detected`, `appointment_missed`, `patient_due_for_labs`, `prescription_expiring`, `new_patient_registered`, `follow_up_due`, `blood_gathering_trigger` |
+| Triggers | `lab_results_received`, `bloodwork_received`, `imaging_results_ready`, `abnormal_result_detected`, `appointment_missed`, `patient_due_for_labs`, `prescription_expiring`, `new_patient_registered`, `follow_up_due` |
 | Conditions | `check_result_values`, `check_patient_age`, `check_insurance`, `check_appointment_history`, `check_medication_list` |
-| Actions | `call_patient`, `send_sms`, `schedule_appointment`, `create_lab_order`, `create_referral`, `send_notification`, `update_patient_record`, `assign_to_staff`, `start_blood_campaign` |
+| Actions | `call_patient`, `send_sms`, `schedule_appointment`, `create_lab_order`, `create_referral`, `send_notification`, `update_patient_record`, `assign_to_staff` |
 | Outputs | `log_completion`, `generate_transcript`, `create_report`, `send_summary_to_doctor` |
 
 ---
@@ -110,7 +109,7 @@ sequenceDiagram
 
 A doctor can create a workflow in three ways, all on the **Triggers** pages (`/triggers`, `/triggers/new`) and the canvas (`/workflow`):
 
-1. **From a template**: `GET /api/workflows/templates`, then `POST /api/workflows/templates/{id}/create`. Templates include *Lab Call to Appointment*, *Abnormal Lab Follow-Up*, *Missed Appointment Recovery*, *Prescription Renewal Reminder*, *New Patient Onboarding* and *Blood Campaign Launch*.
+1. **From a template**: `GET /api/workflows/templates`, then `POST /api/workflows/templates/{id}/create`. Templates include *Lab Call to Appointment*, *Abnormal Lab Follow-Up*, *Missed Appointment Recovery*, *Prescription Renewal Reminder* and *New Patient Onboarding*.
 2. **By hand**: drag nodes onto the canvas and connect them. Condition nodes have a **true** and a **false** output.
 3. **With the AI builder**: describe it in plain English, optionally by voice (Deepgram transcribes it). `POST /api/workflows/ai/generate` sends the description to OpenRouter and returns nodes and edges to review. If the model call fails, a simple fallback workflow is returned with a warning.
 
@@ -144,7 +143,6 @@ Each run creates a **call log** that stores every step's result. It finishes as 
    - `create_lab_order`, `create_referral`, `send_notification`, `assign_to_staff`: create records in the database.
    - `update_patient_record`: updates fields such as `risk_level`.
    - `schedule_appointment`: books once a date is confirmed. During a call this happens after the call ends.
-   - `start_blood_campaign`: launches a donor campaign.
 4. **Outputs** wrap up the run: `create_report` stores a structured execution report, `send_summary_to_doctor` leaves a summary notification for the doctor, `generate_transcript` fetches the call transcript and `log_completion` closes the run.
 
 Every step is logged as `ok`, `skipped` or `error` and shown on `/triggers/{id}/logs` and `/calls`.
@@ -219,30 +217,7 @@ flowchart LR
 - Each appointment has a consultation room with chat and, when a video room is set, a video link.
 - Patients can leave feedback for a doctor (`POST /api/doctors/{id}/feedback`), which updates the doctor's rating.
 
-### 10. Blood donation campaigns
-
-```mermaid
-flowchart TD
-    A["Upload Excel<br/>sheets: donors, ngos"] --> B["Validate rows, normalise phone/blood type,<br/>geocode locations"]
-    B --> C["Start campaign<br/>blood type, recipient, location, batch size"]
-    C --> D["Pick next batch of eligible donors"]
-    D --> E["Call batch in parallel<br/>(blood donor agent)"]
-    E --> F{"Any donor<br/>said yes?"}
-    F -->|yes| G["Campaign stopped,<br/>accepted donor recorded"]
-    F -->|no| D
-    D -->|no donors left| H[Campaign finished]
-    G --> I["Map of donors and NGOs<br/>/triggers/blood"]
-```
-
-1. **Upload** (`POST /api/blood-campaigns/upload`): an `.xlsx` with a `donors` sheet and an `ngos` sheet. Invalid rows are reported back, and locations are geocoded for the map.
-2. **Start** (`POST /api/blood-campaigns/start`, or the `start_blood_campaign` workflow action): choose the blood type, recipient, reason, location and batch size (1–10).
-   Blood requests (`POST /api/blood-requests`) also choose a **source**: `donors`, `orgs` (blood banks and hospitals in `blood_donor_org`) or `any` (whoever is nearest). Only targets within `radius_km` (default 20) of the hospital are called. An organization that says yes ends the search; one that hangs up is retried once in the next batch, then dropped. See `backend/BLOOD_AGENT.md` for the agent setup and `backend/scripts/seed_blood_orgs.py` to load organizations.
-3. **Eligibility**: a donor must belong to the same doctor, have a compatible blood type, not have been called in this campaign, and be past the donation cooldown (90 days since their last donation for men, 120 for women).
-4. **Calls**: each batch is called at once, using the blood donor agent (`ELEVENLABS_BLOOD_AGENT_ID`, falling back to `ELEVENLABS_AGENT_ID`). The agent records `donor_consent` and `call_outcome`.
-5. **Stop rule**: the first donor who agrees ends the campaign. Otherwise the next batch is called until no eligible donors remain.
-6. **Results**: progress and the donor/NGO map are at `/triggers/blood` (`GET /api/blood-campaigns/{id}` and `/map`).
-
-### 11. Where the results show up
+### 10. Where the results show up
 
 | Page | Shows |
 |---|---|
@@ -251,7 +226,8 @@ flowchart TD
 | `/calls` | Every workflow run with steps, transcript and outcome |
 | `/appointments` | Booked appointments, including ones booked by AI calls |
 | `/follow-ups` | Queued and finished follow-up jobs |
-| `/triggers` | Workflows, their run logs and blood campaigns |
+| `/triggers` | Workflows and their run logs |
+| `/asha`, `/eye-referrals` | ASHA screenings and patient timelines; the doctor's eye-referral inbox |
 | `/audit-log` | History of actions |
 | `/settings` | Profile and notification preferences |
 
@@ -261,7 +237,7 @@ flowchart TD
 |---|---|---|
 | Everything | PostgreSQL | The app doesn't start |
 | OTP sign-up, report emails | Gmail SMTP | Sign-up OTP can't be sent |
-| AI calls, blood campaigns | ElevenLabs + Twilio | `call_patient` step fails with "not configured" |
+| AI calls | ElevenLabs + Twilio | `call_patient` step fails with "not configured" |
 | SMS | Twilio | `send_sms` step fails |
 | Scanned PDF / photo extraction | Google Gemini | Only text PDFs are read |
 | AI workflow builder | OpenRouter | A basic fallback workflow is returned |
@@ -274,12 +250,13 @@ flowchart TD
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Flow (`@xyflow/react`), Leaflet, Three.js |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4, React Flow (`@xyflow/react`), Three.js |
 | Backend | Python 3.11, FastAPI, Uvicorn, Pydantic Settings, psycopg 3 |
 | Database | PostgreSQL 16 (Docker) |
 | Voice & telephony | ElevenLabs Conversational AI, Twilio |
 | AI | OpenRouter (workflow builder), Google Gemini (document extraction), Deepgram (speech-to-text) |
-| Other | pdfplumber (PDF parsing), openpyxl (donor spreadsheets), Gmail SMTP, Google Calendar API |
+| Eye screening | onnxruntime (pterygium classifier + segmenter), numpy, Pillow |
+| Other | pdfplumber (PDF parsing), Gmail SMTP, Google Calendar API |
 
 ---
 
@@ -298,7 +275,7 @@ flowchart TD
 │   │   └── services/
 │   │       ├── workflow_engine.py          # Runs workflow graphs
 │   │       ├── elevenlabs_service.py       # Outbound calls, conversations
-│   │       ├── blood_campaign_service.py   # Donor upload, matching, dispatch
+│   │       ├── eye_screening_service.py    # ASHA screening, live preview, referrals
 │   │       ├── pdf_service.py              # PDF parsing + Gemini extraction
 │   │       ├── workflow_ai_builder_service.py  # OpenRouter workflow drafts
 │   │       ├── workflow_templates_service.py   # Prebuilt templates
@@ -344,7 +321,6 @@ The app starts with blank keys, and each feature reports "not configured" until 
 |---|---|
 | `DATABASE_URL` | Database (default: `postgresql://postgres:postgres@localhost:5433/caresync_local`) |
 | `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID`, `ELEVENLABS_PHONE_NUMBER_ID` | AI voice calls |
-| `ELEVENLABS_BLOOD_AGENT_ID` | Optional separate agent for blood donor calls |
 | `ELEVENLABS_WEBHOOK_SECRET` | Verifying ElevenLabs webhook calls |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` | Telephony and SMS |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | OTP and email delivery |
@@ -395,4 +371,4 @@ Open **http://localhost:3000**. To point the frontend at another backend, set `N
 - **Webhooks need a public URL.** On `localhost`, call results arrive through the 30-second poller instead of `/api/elevenlabs/webhook`.
 - **Calendar events** are only created by the `schedule_appointment` node when a confirmed date is already known. Bookings made from a call are stored as appointments in CareSync.
 - **Text PDFs use the built-in parser first**, which can misread multi-line names or test names that contain digits (for example "HbA1c"). Gemini is used only when that parser finds little data, or for photos.
-- **Passwords are stored in plain text** in this version (see [PRODUCT_DIRECTION.md](PRODUCT_DIRECTION.md)). Use test credentials only.
+- **Passwords are stored in plain text** in this version (ASHA accounts already use PBKDF2 hashes). Use test credentials only.

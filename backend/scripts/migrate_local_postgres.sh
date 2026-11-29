@@ -83,10 +83,8 @@ migration_files=(
   013_harden_slot_reserve_and_book.sql
   014_fix_book_reserved_slot_atomic_update.sql
   015_report_aware_call_linkage.sql
-  016_create_blood_campaign_tables.sql
   017_create_follow_up_cron_tables.sql
   018_remove_off_schedule_seed_slots.sql
-  019_add_blood_request_fields.sql
   020_appointment_change_tracking.sql
   021_google_calendar_oauth.sql
   022_doctor_schedule_settings.sql
@@ -95,12 +93,11 @@ migration_files=(
   025_add_ngo_darpan_id.sql
   026_patient_preferred_language.sql
   027_webrtc_consultation_rooms.sql
-  028_blood_donor_orgs.sql
   029_outbreak_watch.sql
   030_outbreak_places.sql
-  031_blood_campaign_messages.sql
   032_asha_eye_screening.sql
   033_asha_patients.sql
+  034_drop_blood_campaign_tables.sql
 )
 
 existing_markers="$(run_psql -tAc 'SELECT COUNT(*) FROM schema_migrations;' | tr -d '[:space:]')"

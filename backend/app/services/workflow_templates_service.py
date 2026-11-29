@@ -216,26 +216,6 @@ TEMPLATES: list[dict[str, Any]] = [
             _e("e4", "o4", "o5"),
         ],
     },
-    {
-        "id": "blood-campaign-launch",
-        "name": "Blood Campaign Launch",
-        "description": "Launch donor outreach workflow when urgent blood requirement is triggered.",
-        "category": "Emergency",
-        "use_case": "Blood donor mobilization",
-        "nodes": [
-            _n("b1", "blood_gathering_trigger", "Blood Gathering Trigger", "Trigger for donor outreach", "trigger", 260, 40),
-            _n("b2", "start_blood_campaign", "Start Blood Campaign", "Run donor matching and outreach", "action", 260, 180, {"blood_type": "O+", "recipient_name": "Critical Patient", "patient_location": "Hubli", "reason": "Emergency transfusion", "batch_size": "5"}),
-            _n("b3", "send_notification", "Send Notification", "Alert emergency desk", "action", 260, 320, {"message": "Blood campaign launched. Track donor responses live.", "recipient": "emergency_team", "priority": "urgent"}),
-            _n("b4", "create_report", "Create Report", "Create campaign execution report", "endpoint", 260, 460),
-            _n("b5", "send_summary_to_doctor", "Send Summary to Doctor", "Send recipient status summary", "endpoint", 260, 600),
-        ],
-        "edges": [
-            _e("e1", "b1", "b2"),
-            _e("e2", "b2", "b3"),
-            _e("e3", "b3", "b4"),
-            _e("e4", "b4", "b5"),
-        ],
-    },
 ]
 
 

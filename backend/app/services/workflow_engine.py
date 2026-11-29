@@ -34,7 +34,6 @@ TRIGGER_TYPES = {
     "new_patient_registered",
     "follow_up_due",
     "abnormal_result_detected",
-    "blood_gathering_trigger",
 }
 
 CONDITION_TYPES = {
@@ -54,7 +53,6 @@ ACTION_TYPES = {
     "create_referral",
     "update_patient_record",
     "assign_to_staff",
-    "start_blood_campaign",
 }
 
 OUTPUT_TYPES = {
@@ -864,54 +862,6 @@ async def _handle_assign_to_staff(node: dict, context: dict) -> tuple[bool, dict
         return False, _step_log(node, "error", f"Staff assignment error: {exc}")
 
 
-async def _handle_start_blood_campaign(node: dict, context: dict) -> tuple[bool, dict]:
-    from app.services.blood_campaign_service import start_blood_campaign
-
-    params = _get_node_params(node)
-
-    doctor_id = context.get("doctor_id")
-    if not doctor_id:
-        return False, _step_log(node, "error", "No doctor_id available in context")
-
-    blood_type = (params.get("blood_type") or "").strip()
-    recipient_name = (params.get("recipient_name") or "").strip()
-    patient_location = (params.get("patient_location") or "").strip() or None
-    reason = (params.get("reason") or "").strip() or None
-
-    if not blood_type:
-        return False, _step_log(node, "error", "blood_type is required")
-    if not recipient_name:
-        return False, _step_log(node, "error", "recipient_name is required")
-
-    try:
-        batch_size = int(params.get("batch_size", "3"))
-    except (ValueError, TypeError):
-        batch_size = 3
-
-    try:
-        campaign = await start_blood_campaign(
-            doctor_id=str(doctor_id),
-            blood_type=blood_type,
-            recipient_name=recipient_name,
-            reason=reason,
-            patient_location=patient_location,
-            batch_size=max(1, batch_size),
-        )
-    except Exception as exc:
-        logger.exception("Failed to start blood campaign from workflow")
-        return False, _step_log(node, "error", f"Blood campaign start failed: {exc}")
-
-    return True, _step_log(
-        node,
-        "ok",
-        "Blood campaign started",
-        extra={
-            "blood_campaign_id": campaign.get("id"),
-            "blood_campaign_status": campaign.get("status"),
-        },
-    )
-
-
 async def _handle_generic_action(node: dict, context: dict) -> tuple[bool, dict]:
     """Fallback handler for unrecognized action types."""
     data = node.get("data", {})
@@ -1113,7 +1063,6 @@ _ACTION_HANDLERS: dict[str, Any] = {
     "create_referral": _handle_create_referral,
     "update_patient_record": _handle_update_patient_record,
     "assign_to_staff": _handle_assign_to_staff,
-    "start_blood_campaign": _handle_start_blood_campaign,
 }
 
 

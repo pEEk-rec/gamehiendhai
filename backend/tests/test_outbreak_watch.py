@@ -81,8 +81,8 @@ def test_summarise_flags_a_new_cluster_and_not_a_steady_area():
     assert levels[("Old Hubli", "dengue_like")] == "alert"
     assert levels[("Vidyanagar", "respiratory")] == "normal"
     assert summary["signals"][0]["locality"] == "Old Hubli"
-    assert summary["platelets"]["dengue_cases_this_week"] == 9
-    assert summary["platelets"]["projected_units"] >= 1
+    assert summary["dengue"]["cases_this_week"] == 9
+    assert summary["dengue"]["projected_cases_next_week"] >= 1
     assert "Old Hubli" in ow.build_brief(summary | {"today": today.isoformat()})
 
 

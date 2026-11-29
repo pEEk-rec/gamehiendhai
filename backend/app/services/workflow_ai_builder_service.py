@@ -58,12 +58,6 @@ _ALLOWED_NODE_TYPES: dict[str, tuple[str, str, str, dict[str, str]]] = {
         "Triggered when prescription is nearing expiry",
         {},
     ),
-    "blood_gathering_trigger": (
-        "trigger",
-        "Blood Gathering Trigger",
-        "Triggered when donor outreach should begin",
-        {},
-    ),
     # Conditions
     "check_result_values": (
         "conditional",
@@ -144,18 +138,6 @@ _ALLOWED_NODE_TYPES: dict[str, tuple[str, str, str, dict[str, str]]] = {
         "Assign patient follow-up task",
         {"staff_id": "", "task_type": "follow_up", "due_date": ""},
     ),
-    "start_blood_campaign": (
-        "action",
-        "Start Blood Campaign",
-        "Initiate blood donor outreach",
-        {
-            "blood_type": "O+",
-            "recipient_name": "",
-            "patient_location": "",
-            "reason": "",
-            "batch_size": "3",
-        },
-    ),
     # Output
     "log_completion": (
         "endpoint",
@@ -203,7 +185,6 @@ _TRIGGER_KEYWORDS: dict[str, tuple[str, ...]] = {
     "appointment_missed": ("missed", "no show", "no_show"),
     "new_patient_registered": ("new patient", "register", "signup", "sign up"),
     "prescription_expiring": ("prescription", "medication", "expiry", "expire"),
-    "blood_gathering_trigger": ("blood", "donor", "campaign", "transfusion"),
 }
 
 _OUTPUT_KEYWORDS: dict[str, tuple[str, ...]] = {
@@ -222,7 +203,6 @@ _NODE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "create_referral": ("referral", "specialist"),
     "update_patient_record": ("update", "record", "risk"),
     "assign_to_staff": ("assign", "staff", "task"),
-    "start_blood_campaign": ("blood", "donor", "campaign"),
     "check_result_values": ("threshold", "abnormal", "value", "check"),
     "check_insurance": ("insurance",),
     "check_patient_age": ("age",),

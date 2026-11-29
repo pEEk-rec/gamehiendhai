@@ -10,8 +10,8 @@ syndrome, and the report is tagged with the patient's locality.
 Detection compares each area's last 7 days with that same area's previous 28
 days. Under a Poisson model of the baseline rate, an area is flagged when the
 week's count would happen by chance less than 5% (watch) or 1% (alert) of the
-time. A rise in dengue-like illness also feeds a platelet demand estimate for
-the blood side of CareSync.
+time. Dengue-like illness also gets a week-over-week trend and a projection
+for next week.
 """
 
 import logging
@@ -39,9 +39,6 @@ MIN_EXPECTED_PER_WEEK = 1.0
 WATCH = {"min_cases": 3, "p": 0.05}
 ALERT = {"min_cases": 5, "p": 0.01}
 
-# Planning assumptions for the platelet estimate (shown on the page).
-PLATELET_NEED_SHARE = 0.15  # share of dengue-like cases needing a platelet transfusion
-UNITS_PER_EPISODE = 1  # single-donor (apheresis) platelet units per transfusion
 MAX_GROWTH = 2.0  # cap on week-over-week growth used to project next week
 
 SYNDROMES = {
@@ -574,19 +571,16 @@ def summarise(reports: list[dict[str, Any]], today: date) -> dict[str, Any]:
             {"code": code, "label": SYMPTOM_LABELS.get(code, code), "count": n}
             for code, n in sorted(symptom_counts.items(), key=lambda kv: -kv[1])[:6]
         ],
-        "platelets": {
-            "dengue_cases_this_week": this_week,
-            "dengue_cases_last_week": last_week,
+        "dengue": {
+            "cases_this_week": this_week,
+            "cases_last_week": last_week,
             "growth": round(growth, 2),
             "projected_cases_next_week": projected,
-            "projected_units": math.ceil(projected * PLATELET_NEED_SHARE * UNITS_PER_EPISODE),
-            "need_share": PLATELET_NEED_SHARE,
-            "units_per_episode": UNITS_PER_EPISODE,
         },
     }
 
 
-def get_outbreak_summary(doctor_id: str, donor_doctor_ids: list[str]) -> dict[str, Any]:
+def get_outbreak_summary(doctor_id: str) -> dict[str, Any]:
     now = datetime.now(timezone.utc)
     today = now.astimezone(db.CLINIC_TZ).date()
     since = datetime.combine(today - timedelta(days=HISTORY_DAYS - 1), time.min, tzinfo=db.CLINIC_TZ)
@@ -598,7 +592,6 @@ def get_outbreak_summary(doctor_id: str, donor_doctor_ids: list[str]) -> dict[st
     summary["call_reports"] = len(reports) - summary["demo_reports"]
     regions = [r["region"] for r in reports if r.get("source") == "demo" and r.get("region")]
     summary["demo_region"] = max(set(regions), key=regions.count) if regions else None
-    summary["platelets"]["eligible_donors"] = db.count_eligible_donors(donor_doctor_ids)
     summary["brief"] = build_brief(summary)
     return summary
 
@@ -619,13 +612,12 @@ def build_brief(summary: dict[str, Any]) -> str:
             f"{s['observed']} cases vs {s['expected']} expected "
             f"(a rise this large happens by chance {s['chance']})"
         )
-    p = summary["platelets"]
-    if p["projected_cases_next_week"]:
+    d = summary["dengue"]
+    if d["projected_cases_next_week"]:
         lines += [
             "",
-            f"Dengue-like cases: {p['dengue_cases_this_week']} this week, {p['dengue_cases_last_week']} last week. "
-            f"Projected next week: about {p['projected_cases_next_week']}, "
-            f"needing roughly {p['projected_units']} platelet unit(s).",
+            f"Dengue-like cases: {d['cases_this_week']} this week, {d['cases_last_week']} last week. "
+            f"Projected next week: about {d['projected_cases_next_week']}.",
         ]
     lines += [
         "",

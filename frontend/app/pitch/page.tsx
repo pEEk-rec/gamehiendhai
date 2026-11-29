@@ -8,9 +8,11 @@ import {
   Phone,
   CalendarCheck,
   RotateCcw,
-  Droplet,
+  Eye,
+  Camera,
+  Ruler,
+  Send,
   MapPin,
-  MessageSquare,
   Radar,
   Languages,
   IndianRupee,
@@ -18,7 +20,6 @@ import {
   ArrowRight,
   ArrowDown,
   Clock,
-  Users,
   Activity,
 } from "lucide-react";
 
@@ -99,7 +100,7 @@ export default function PitchDeck() {
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Pill>Patient follow-up</Pill>
-            <Pill>Emergency blood</Pill>
+            <Pill>ASHA eye screening</Pill>
             <Pill>Outbreak early warning</Pill>
           </div>
           <p className="mt-10 rounded-full border border-border bg-card/80 px-6 py-2 text-sm uppercase tracking-[0.2em] text-sage-500">
@@ -113,7 +114,7 @@ export default function PitchDeck() {
         <SlideFrame
           eyebrow="The problem"
           title="Three hospital jobs still run on phones and luck"
-          footer="Sources: Caller Digital 2026 (vendor estimate); ORF citing BMJ; PMC South India dengue cohort"
+          footer="Sources: Caller Digital 2026 (vendor estimate); ICMR-EYE SEE study (Tandon et al., PLoS ONE 2022); PMC South India dengue cohort"
         >
           <div className="grid grid-cols-3 gap-6">
             <ProblemCard
@@ -124,11 +125,11 @@ export default function PitchDeck() {
               statLabel="of scheduled OPD visits never happen (industry estimate)"
             />
             <ProblemCard
-              icon={<Droplet className="h-5 w-5" />}
-              title="Blood"
-              body="Families phone donors and banks one number at a time, often from stale stock lists."
-              stat="~22%"
-              statLabel="of blood banks rarely or never update e-RaktKosh"
+              icon={<Eye className="h-5 w-5" />}
+              title="Eye growths"
+              body="Pterygium creeps toward the pupil for years; villages rarely see an eye doctor before vision suffers."
+              stat="13.2%"
+              statLabel="of rural adults 40+ had pterygium (ICMR-EYE SEE study)"
             />
             <ProblemCard
               icon={<Activity className="h-5 w-5" />}
@@ -174,7 +175,7 @@ export default function PitchDeck() {
         >
           <div className="grid grid-cols-3 gap-6">
             <LoopBox title="1 · Follow-up" body="Abnormal lab or missed visit" />
-            <LoopBox title="2 · Blood" body="Group, units, 20 km radius" />
+            <LoopBox title="2 · Eye screening" body="ASHA photo + 3-minute questionnaire" />
             <LoopBox title="3 · Outbreak Watch" body="Symptoms heard on every call" />
           </div>
           <DownArrows />
@@ -184,8 +185,8 @@ export default function PitchDeck() {
           <DownArrows />
           <div className="grid grid-cols-3 gap-6">
             <LoopBox solid title="Slot booked" body="Confirmed by email; retried if missed" />
-            <LoopBox solid title="Unit confirmed" body="Nearest bank or donor, SMS sent" />
-            <LoopBox solid title="Area alert" body="Dengue rise → platelet forecast → blood loop" />
+            <LoopBox solid title="Referral sent" body="Graded in mm; severe cases to the nearest eye doctor" />
+            <LoopBox solid title="Area alert" body="Dengue rise → week-ahead projection → health officer" />
           </div>
         </SlideFrame>
       </Slide>
@@ -229,20 +230,20 @@ export default function PitchDeck() {
         </SlideFrame>
       </Slide>
 
-      {/* ── Slide 6: Loop 2, blood ── */}
+      {/* ── Slide 6: Loop 2, eye screening ── */}
       <Slide index={5} current={current} direction={direction}>
         <SlideFrame
-          eyebrow="Loop 2 · Blood · demoed live"
-          title="Three nearest banks or donors, called at once"
-          footer="We ask the bank live instead of trusting a stock portal that may be days old"
+          eyebrow="Loop 2 · Eye screening · built"
+          title="One phone photo. Graded, explained, referred."
+          footer="Image models trained on SLID slit-lamp photos; validation on local smartphone photos comes next"
         >
           <div className="grid grid-cols-3 gap-5">
-            <FeatureCard icon={<Users className="h-5 w-5" />} title="Choose the source" body="Donors, blood banks, or any, nearest first" />
-            <FeatureCard icon={<MapPin className="h-5 w-5" />} title="20 km radius" body="Distance from the hospital, computed on our own data" />
-            <FeatureCard icon={<Phone className="h-5 w-5" />} title="3 calls at once" body="Rolling batches until someone says yes" />
-            <FeatureCard icon={<RotateCcw className="h-5 w-5" />} title="Hang-up? One retry" body="Twilio tells us who never answered; a second hang-up drops them" />
-            <FeatureCard icon={<Droplet className="h-5 w-5" />} title="First yes stops it" body="Units confirmed and logged per blood bank" />
-            <FeatureCard accent icon={<MessageSquare className="h-5 w-5" />} title="SMS + email" body="Where to go and whom to ask; summary to the doctor" />
+            <FeatureCard icon={<Camera className="h-5 w-5" />} title="Live camera check" body="Blur, light and eye position checked before the photo is taken" />
+            <FeatureCard icon={<Eye className="h-5 w-5" />} title="Detects pterygium" body="AUC 0.98 on held-out test images, pinguecula kept apart" />
+            <FeatureCard icon={<Ruler className="h-5 w-5" />} title="Grade 1–3, in mm" body="How far the growth reaches toward the pupil" />
+            <FeatureCard icon={<Activity className="h-5 w-5" />} title="Growth timeline" body="Each visit compared with the last, per eye" />
+            <FeatureCard icon={<MapPin className="h-5 w-5" />} title="Nearest eye doctor" body="Severe cases referred automatically by distance" />
+            <FeatureCard accent icon={<Send className="h-5 w-5" />} title="Doctor inbox" body="Report with markers, plus email and SMS" />
           </div>
         </SlideFrame>
       </Slide>
@@ -258,7 +259,7 @@ export default function PitchDeck() {
             <StageCard title="1 · Listen" body="Symptoms patients mention on calls, in English, Hindi and Kannada (negation-aware)" />
             <StageCard title="2 · Group" body="Dengue-like, respiratory and gastro syndromes, by locality" />
             <StageCard title="3 · Test" body="Last 7 days against the area's own 28 days; watch at p < 0.05, alert at p < 0.01" />
-            <StageCard accent title="4 · Act" body="Red/amber map zones, a platelet forecast for the blood loop, a report to the health officer" />
+            <StageCard accent title="4 · Act" body="Red/amber map zones, a week-ahead dengue projection, a report to the health officer" />
           </div>
           <p className="mt-8 text-lg text-foreground">
             <b>Zero marginal cost:</b> it runs on calls the hospital already pays for.
@@ -272,7 +273,7 @@ export default function PitchDeck() {
         <SlideFrame
           eyebrow="What's new"
           title="Others own one step. We own the loop and its data."
-          footer="Sources: The Bio Startups (Voiceoc, 2026); ORF citing BMJ; The Bastion on IDSP"
+          footer="Sources: The Bio Startups (Voiceoc, 2026); The Bastion on IDSP"
         >
           <table className="w-full text-left text-base">
             <thead>
@@ -283,15 +284,13 @@ export default function PitchDeck() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-foreground">
-              <CompetitorRow who="Hospital voicebots (Voiceoc, Caller Digital)" does="Reminders, FAQs" misses="Not triggered by lab results; no blood; no surveillance" />
+              <CompetitorRow who="Hospital voicebots (Voiceoc, Caller Digital)" does="Reminders, FAQs" misses="Not triggered by lab results; no field screening; no surveillance" />
               <CompetitorRow who="Practo, Eka Care" does="Records, booking" misses="Patient must come to them; no outbound loop" />
-              <CompetitorRow who="e-RaktKosh" does="Stock portal" misses="~22% of banks rarely update; nobody calls for you" />
-              <CompetitorRow who="Donor apps, WhatsApp" does="Donor lists" misses="Family still dials one by one; no retries or radius" />
               <CompetitorRow who="IDSP / IHIP" does="Official reporting" misses="Facility reports only; dengue under-reporting documented" />
               <tr className="bg-primary/10 font-semibold">
                 <td className="py-3 pr-4">CareSync AI</td>
                 <td className="py-3 pr-4">Event to outcome</td>
-                <td className="py-3">Every call also feeds outbreak data and a supplier-trust record</td>
+                <td className="py-3">Every call and screening also feeds outbreak and referral data</td>
               </tr>
             </tbody>
           </table>
@@ -353,17 +352,16 @@ export default function PitchDeck() {
       <Slide index={9} current={current} direction={direction}>
         <SlideFrame
           eyebrow="Business model · go-to-market"
-          title="Hospitals pay. Donors and families never do."
+          title="Hospitals pay. Patients and families never do."
           footer="Proposed prices; gross margin rises from about 23% to 65% on an Indian voice stack"
         >
-          <div className="grid grid-cols-4 gap-5">
+          <div className="grid grid-cols-3 gap-5">
             <PriceCard plan="Hospital" price="₹34,999/mo" note="2,500 min included, then ₹15/min" />
             <PriceCard plan="Clinic" price="₹4,999/mo" note="500 min, follow-up loop" />
-            <PriceCard plan="Blood" price="₹149/unit" note="Per confirmed unit, paid by the hospital" />
             <PriceCard plan="District" price="₹0.5–1L/yr" note="Outbreak dashboard licence" />
           </div>
           <div className="mt-10 grid grid-cols-3 gap-6">
-            <Phase accent when="0–3 months" what="Pilot in Hubli–Dharwad: 1–2 hospitals and a blood centre" />
+            <Phase accent when="0–3 months" what="Pilot in Hubli–Dharwad: 1–2 hospitals and one ASHA block" />
             <Phase when="3–12 months" what="Tier-2 Karnataka through hospital networks and NGOs" />
             <Phase when="12 months +" what="District health offices buy the outbreak layer" />
           </div>
@@ -381,21 +379,21 @@ export default function PitchDeck() {
             <div>
               <h3 className="mb-4 font-serif text-2xl font-bold text-foreground">Working today</h3>
               <ul className="space-y-4">
-                <BulletPoint icon={<Phone className="h-5 w-5" />}>Parallel live calls to 3 real phones</BulletPoint>
-                <BulletPoint icon={<RotateCcw className="h-5 w-5" />}>Hang-up detection via Twilio, auto-retry</BulletPoint>
-                <BulletPoint icon={<MessageSquare className="h-5 w-5" />}>SMS + email to whoever said yes</BulletPoint>
+                <BulletPoint icon={<Phone className="h-5 w-5" />}>AI calls that book the slot, in the patient&apos;s language</BulletPoint>
+                <BulletPoint icon={<RotateCcw className="h-5 w-5" />}>Automatic follow-up retries</BulletPoint>
+                <BulletPoint icon={<Eye className="h-5 w-5" />}>Pterygium screening with live camera check</BulletPoint>
                 <BulletPoint icon={<Radar className="h-5 w-5" />}>Outbreak map with Poisson alerts</BulletPoint>
-                <BulletPoint icon={<ShieldCheck className="h-5 w-5" />}>72 automated backend tests</BulletPoint>
+                <BulletPoint icon={<ShieldCheck className="h-5 w-5" />}>Automated backend tests</BulletPoint>
               </ul>
             </div>
             <div>
               <h3 className="mb-4 font-serif text-2xl font-bold text-foreground">Next 90 days</h3>
               <ul className="space-y-4">
                 <BulletPoint icon={<ShieldCheck className="h-5 w-5" />}>Auth hardening: hashed passwords, sessions</BulletPoint>
-                <BulletPoint icon={<Users className="h-5 w-5" />}>Donor self-registration with DPDP consent</BulletPoint>
+                <BulletPoint icon={<Camera className="h-5 w-5" />}>Validate eye models on local smartphone photos</BulletPoint>
                 <BulletPoint icon={<Clock className="h-5 w-5" />}>Persistent dispatch on the job table</BulletPoint>
                 <BulletPoint icon={<IndianRupee className="h-5 w-5" />}>Indian voice + DLT SMS stack</BulletPoint>
-                <BulletPoint icon={<Activity className="h-5 w-5" />}>Pilot metrics: time to blood, completion</BulletPoint>
+                <BulletPoint icon={<Activity className="h-5 w-5" />}>Pilot metrics: referrals completed, follow-up completion</BulletPoint>
               </ul>
             </div>
           </div>
@@ -409,15 +407,15 @@ export default function PitchDeck() {
             The ask
           </p>
           <h2 className="mb-4 max-w-5xl font-serif text-6xl font-bold tracking-tight text-foreground">
-            One hospital. One blood centre. Three months.
+            One hospital. One ASHA block. Three months.
           </h2>
           <div className="mb-8 h-1 w-24 rounded-full bg-primary" />
           <p className="mb-12 max-w-2xl text-xl text-muted-foreground">
-            Help us pilot in Hubli–Dharwad and measure time to blood, follow-up
+            Help us pilot in Hubli–Dharwad and measure referrals completed, follow-up
             completion and staff minutes saved.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <DemoLink href="/blood-requests" label="Live: raise a blood request" />
+            <DemoLink href="/demo" label="Live: eye screening" />
             <DemoLink href="/outbreak-watch" label="Live: outbreak map" />
             <DemoLink href="/triggers" label="Live: follow-up workflows" />
           </div>

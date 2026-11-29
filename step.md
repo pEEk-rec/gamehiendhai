@@ -111,7 +111,7 @@ before you test AI calls or SMS, or the call goes to a number that doesn't
 exist.
 
 These are local-only test accounts. Passwords are currently stored in plain
-text (see `PRODUCT_DIRECTION.md`), so never reuse a real password here.
+text, so never reuse a real password here.
 
 ### Recreating the demo accounts
 
@@ -194,7 +194,6 @@ these keys:
 | Feature | Keys in `backend/.env` |
 |---|---|
 | AI voice calls | `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID`, `ELEVENLABS_PHONE_NUMBER_ID`, `ELEVENLABS_WEBHOOK_SECRET` |
-| Blood campaign calls (optional separate agent) | `ELEVENLABS_BLOOD_AGENT_ID`. If blank, blood campaigns use `ELEVENLABS_AGENT_ID` |
 | Telephony and SMS | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER` |
 | OTP login and emails | `SMTP_USERNAME`, `SMTP_PASSWORD` (Gmail app password), `SMTP_FROM_EMAIL` |
 | Google Calendar sync and busy-time blocking | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` (see [Google Calendar](#google-calendar)) |
