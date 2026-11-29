@@ -8,6 +8,7 @@ import { useLocalAuth } from "@/lib/local-auth";
 import { AshaApiError, getPatient, updatePatient, type PatientDetail, type PatientScreening } from "@/services/asha-api";
 import { Card, ErrorBanner, GRADE_TEXT, SeverityBadge, formatWhen } from "@/components/asha/ui";
 import { ScreeningTimeline } from "@/components/asha/timeline";
+import { GrowthReportCard } from "@/components/asha/growth-report-card";
 import { PatientFields, toPatientInput, validatePatient, type PatientFormValue } from "@/components/asha/patient-form";
 
 export default function PatientProfile() {
@@ -103,6 +104,8 @@ export default function PatientProfile() {
       <Card title={`Screening timeline (${p.screenings.length})`}>
         <ScreeningTimeline screenings={p.screenings} />
       </Card>
+
+      <GrowthReportCard p={p} token={token || ""} onSent={() => setReload((n) => n + 1)} />
     </div>
   );
 }

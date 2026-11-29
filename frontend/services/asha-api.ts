@@ -28,6 +28,7 @@ export type EyeDoctor = {
 
 export type Referral = {
   id: string;
+  kind?: "screening" | "growth";
   screening_id: string;
   doctor_id: string;
   doctor_name: string;
@@ -170,6 +171,7 @@ export type Patient = {
   longitude: number | null;
   notes: string | null;
   created_at: string;
+  growth_report_at?: string | null;
 };
 
 export type PatientListItem = Patient & {
@@ -323,6 +325,32 @@ export function previewDemoFrame(frame: Blob, signal?: AbortSignal) {
   fd.append("image", frame, "frame.jpg");
   return request<FramePreview>("/demo/preview", { method: "POST", body: fd, signal });
 }
+
+// Saved reports come back as HTML, not JSON.
+async function requestHtml(path: string, token?: string): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  } catch {
+    throw new AshaApiError(0, "Could not reach the server. Check your connection.");
+  }
+  if (!response.ok) throw await parseError(response);
+  return response.text();
+}
+
+export const getScreeningReportHtml = (token: string, id: string) => requestHtml(`/asha/screenings/${id}/report`, token);
+export const getGrowthReportHtml = (token: string, patientId: string) => requestHtml(`/asha/patients/${patientId}/report`, token);
+export const getReferralReportHtml = (doctorId: string, referralId: string) =>
+  requestHtml(`/eye-referrals/${referralId}/report?doctor_id=${encodeURIComponent(doctorId)}`);
+
+export const sendGrowthReport = (token: string, patientId: string, doctorId?: string) =>
+  request<Referral & { doctor: EyeDoctor }>(`/asha/patients/${patientId}/send-report`, json({ doctor_id: doctorId || null }), token);
+
+export const listEyeDoctors = (token: string, lat?: number | null, lon?: number | null) => {
+  const qs = new URLSearchParams();
+  if (lat != null && lon != null) { qs.set("lat", String(lat)); qs.set("lon", String(lon)); }
+  return request<EyeDoctor[]>(`/asha/eye-doctors${qs.toString() ? `?${qs}` : ""}`, {}, token);
+};
 
 export const referScreening = (token: string, id: string, doctorId?: string) =>
   request<Referral & { doctor: EyeDoctor }>(`/asha/screenings/${id}/refer`, json({ doctor_id: doctorId || null }), token);

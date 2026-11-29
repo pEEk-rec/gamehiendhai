@@ -49,6 +49,7 @@ logger = logging.getLogger(__name__)
 
 MODELS_DIR = Path(__file__).resolve().parents[1] / "ml_models"
 UPLOAD_DIR = BACKEND_ROOT / "uploads" / "eye_screenings"
+REPORT_DIR = BACKEND_ROOT / "uploads" / "eye_reports"
 SESSION_TTL_HOURS = 24 * 7
 MAX_IMAGE_BYTES = 12 * 1024 * 1024
 
@@ -1216,6 +1217,12 @@ def run_screening(worker: dict[str, Any], form: dict[str, Any], image_bytes: byt
             referral = send_referral(str(sid), worker, doctor_id=None, trigger="auto")
         except AshaError as exc:
             logger.warning("Auto referral failed for %s: %s", sid, exc.message)
+    try:
+        if not referral:  # send_referral already saved the report (with the doctor on it)
+            save_screening_report(str(sid))
+        save_growth_report(str(worker["id"]), str(patient["id"]))
+    except Exception:  # a report problem must never lose the screening itself
+        logger.exception("Saving reports failed for screening %s", sid)
     result = get_screening(str(sid), worker_id=str(worker["id"]))
     result["auto_referral"] = referral
     return result
@@ -1357,39 +1364,22 @@ def send_referral(screening_id: str, worker: dict[str, Any], *, doctor_id: str |
     doc = doctors[0]
     urgency = "urgent" if s["severity"] == "high" else "routine"
 
-    delivery: dict[str, Any] = {"in_app": True}
     report_html = render_report_html(get_screening(screening_id, worker_id=str(worker["id"])), doc, urgency)
+    report_path = _store_screening_report(screening_id, report_html)
     subject = f"[{urgency.upper()}] Pterygium screening referral - {s['person_name']} ({s.get('village') or 'village n/a'})"
-    if doc.get("email") and settings.smtp_username and settings.smtp_password:
-        try:
-            from app.services.smtp_service import _send_email_sync
-
-            _send_email_sync(doc["email"], subject, report_html,
-                             f"{subject}\nSeverity: {s['severity']}. Open CareSync > Eye Referrals to view the full report.")
-            delivery["email"] = "sent"
-        except Exception as exc:
-            logger.warning("Referral email failed: %s", exc)
-            delivery["email"] = f"failed: {exc}"
-    else:
-        delivery["email"] = "not configured (set SMTP_* in backend/.env)"
-    try:
-        from app.services.sms_service import send_sms_sync, sms_configured
-
-        if sms_configured() and doc.get("contact_phone"):
-            send_sms_sync(doc["contact_phone"], f"CareSync: {urgency} pterygium referral for {s['person_name']} "
-                                                f"({s.get('village') or ''}), grade {s['grade']}. See Eye Referrals in CareSync.")
-            delivery["sms"] = "sent"
-    except Exception as exc:
-        delivery["sms"] = f"failed: {exc}"
+    delivery = _deliver(doc, subject, report_html,
+                        f"{subject}\nSeverity: {s['severity']}. Open CareSync > Eye Referrals to view the full report.",
+                        f"CareSync: {urgency} pterygium referral for {s['person_name']} "
+                        f"({s.get('village') or ''}), grade {s['grade']}. See Eye Referrals in CareSync.")
 
     with _conn() as conn, conn.cursor() as cur:
         cur.execute(
-            """INSERT INTO eye_referrals (screening_id, doctor_id, distance_km, urgency, trigger, delivery)
-               VALUES (%s,%s,%s,%s,%s,%s)
+            """INSERT INTO eye_referrals (screening_id, doctor_id, distance_km, urgency, trigger, delivery, kind, report_path)
+               VALUES (%s,%s,%s,%s,%s,%s,'screening',%s)
                ON CONFLICT (screening_id, doctor_id) DO UPDATE SET urgency = EXCLUDED.urgency,
-                   delivery = EXCLUDED.delivery, updated_at = now()
+                   delivery = EXCLUDED.delivery, kind = EXCLUDED.kind, report_path = EXCLUDED.report_path, updated_at = now()
                RETURNING *""",
-            (screening_id, doc["id"], doc.get("distance_km"), urgency, trigger, Json(delivery)),
+            (screening_id, doc["id"], doc.get("distance_km"), urgency, trigger, Json(delivery), report_path),
         )
         ref = cur.fetchone()
     out = _jsonable(ref)
@@ -1485,3 +1475,301 @@ Screened by ASHA worker {e(s.get('worker_name'))} ({e(s.get('worker_phone'))})</
 datasets and need validation on local field photos; the risk model is trained on ICMR-EYE SEE data (rural India, 40+).
 Final assessment must be made by an ophthalmologist.</p>
 </body></html>"""
+
+
+
+# ---------------------------------------------------------------------------
+# Saved reports
+# ---------------------------------------------------------------------------
+# Every screening's report is written to disk when the result comes in, and the
+# patient's growth report (all visits, both eyes) is rebuilt after each new
+# screening, so both are ready to open, download or send at any time. A report
+# sent to a doctor is also kept as the exact copy they received.
+
+
+def _write_report(name: str, content: str) -> str:
+    path = REPORT_DIR / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(content, encoding="utf-8")
+    tmp.replace(path)  # atomic: a reader never sees a half-written report
+    return str(path.relative_to(BACKEND_ROOT))
+
+
+def _read_report(rel: str | None) -> str | None:
+    if not rel:
+        return None
+    full = BACKEND_ROOT / rel
+    return full.read_text(encoding="utf-8") if full.exists() else None
+
+
+def _deliver(doc: dict[str, Any], subject: str, html_body: str, text_body: str, sms_text: str) -> dict[str, Any]:
+    """Send a report to a doctor by email and SMS where configured. It is always in the in-app inbox."""
+    delivery: dict[str, Any] = {"in_app": True}
+    if doc.get("email") and settings.smtp_username and settings.smtp_password:
+        try:
+            from app.services.smtp_service import _send_email_sync
+
+            _send_email_sync(doc["email"], subject, html_body, text_body)
+            delivery["email"] = "sent"
+        except Exception as exc:
+            logger.warning("Referral email failed: %s", exc)
+            delivery["email"] = f"failed: {exc}"
+    else:
+        delivery["email"] = "not configured (set SMTP_* in backend/.env)"
+    try:
+        from app.services.sms_service import send_sms_sync, sms_configured
+
+        if sms_configured() and doc.get("contact_phone"):
+            send_sms_sync(doc["contact_phone"], sms_text)
+            delivery["sms"] = "sent"
+    except Exception as exc:
+        delivery["sms"] = f"failed: {exc}"
+    return delivery
+
+
+def _store_screening_report(screening_id: str, report_html: str) -> str:
+    rel = _write_report(f"screening_{screening_id}.html", report_html)
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE eye_screenings SET report_path = %s WHERE id = %s", (rel, screening_id))
+    return rel
+
+
+def save_screening_report(screening_id: str) -> str:
+    s = get_screening(screening_id)
+    ref = (s.get("referrals") or [None])[-1]
+    doctor = None
+    if ref:
+        doctor = {"name": ref["doctor_name"], "clinic_name": ref["clinic_name"], "address": ref["address"],
+                  "distance_km": ref["distance_km"]}
+    return _store_screening_report(screening_id, render_report_html(s, doctor, ref["urgency"] if ref else None))
+
+
+def screening_report_html(screening_id: str, *, worker_id: str | None = None, doctor_id: str | None = None) -> str:
+    """The saved report (access-checked). Screenings from before reports were saved get one now."""
+    s = get_screening(screening_id, worker_id=worker_id, doctor_id=doctor_id, with_images=False)
+    saved = _read_report(s.get("report_path"))
+    if saved is None:
+        saved = _read_report(save_screening_report(screening_id))
+    return saved or ""
+
+
+def _thumb_b64(rel: str | None, max_side: int = 560) -> str | None:
+    """Smaller copy of a saved photo for the growth report, so many visits stay a reasonable size."""
+    if not rel or not (BACKEND_ROOT / rel).exists():
+        return None
+    img = Image.open(BACKEND_ROOT / rel).convert("RGB")
+    img = ImageOps.contain(img, (max_side, max_side))
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=82)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def _patient_visits(patient_id: str) -> list[dict[str, Any]]:
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """SELECT s.id, s.eye, s.created_at, s.severity, s.grade, s.encroachment_mm, s.pterygium_probability,
+                      s.recommendation, s.image_path, s.overlay_path, s.progression, w.name AS worker_name
+               FROM eye_screenings s JOIN asha_workers w ON w.id = s.worker_id
+               WHERE s.patient_id = %s ORDER BY s.created_at""",
+            (patient_id,),
+        )
+        return cur.fetchall()
+
+
+def _mm_chart_svg(points: list[tuple[datetime, float]]) -> str:
+    """mm onto the cornea over time, with the 2.5 mm referable line. Inline SVG so it works in email."""
+    w, h, pl, pr, pt, pb = 560, 170, 40, 14, 14, 28
+    t0 = points[0][0].timestamp()
+    t1 = max(t0 + 86400, points[-1][0].timestamp())
+    top = max(3.5, max(mm for _, mm in points)) * 1.1
+    x = lambda t: pl + (t - t0) / (t1 - t0) * (w - pl - pr)  # noqa: E731
+    y = lambda mm: h - pb - mm / top * (h - pt - pb)  # noqa: E731
+    pts = [(x(d.timestamp()), y(mm)) for d, mm in points]
+    line = " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
+    dots = "".join(
+        f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4" fill="#1d4ed8"/>'
+        f'<text x="{a:.1f}" y="{b - 8:.1f}" font-size="11" text-anchor="middle" fill="#101828">{mm:.1f}</text>'
+        for (a, b), (_, mm) in zip(pts, points)
+    )
+    return (
+        f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}" xmlns="http://www.w3.org/2000/svg" style="max-width:100%;font-family:Arial">'
+        f'<line x1="{pl}" x2="{w - pr}" y1="{h - pb}" y2="{h - pb}" stroke="#d0d5dd"/>'
+        f'<line x1="{pl}" x2="{w - pr}" y1="{y(REFERABLE_MM):.1f}" y2="{y(REFERABLE_MM):.1f}" stroke="#b42318" stroke-dasharray="4 4"/>'
+        f'<text x="{pl + 4}" y="{y(REFERABLE_MM) - 4:.1f}" font-size="10" fill="#b42318">2.5 mm referable</text>'
+        f'<text x="{pl - 6}" y="{y(0) + 4:.1f}" font-size="10" text-anchor="end" fill="#667085">0</text>'
+        f'<text x="{pl - 6}" y="{y(REFERABLE_MM) + 4:.1f}" font-size="10" text-anchor="end" fill="#667085">2.5</text>'
+        f'<text x="{pl}" y="{h - 8}" font-size="10" fill="#667085">{points[0][0]:%d %b %Y}</text>'
+        f'<text x="{w - pr}" y="{h - 8}" font-size="10" text-anchor="end" fill="#667085">{points[-1][0]:%d %b %Y}</text>'
+        f'<polyline points="{line}" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>{dots}</svg>'
+    )
+
+
+def render_growth_report_html(patient: dict[str, Any], visits: list[dict[str, Any]],
+                              doctor: dict[str, Any] | None = None, urgency: str | None = None) -> str:
+    e = lambda v: html.escape("" if v is None else str(v))  # noqa: E731
+    now = datetime.now(timezone.utc)
+    doc_block = ""
+    if doctor:
+        distance = f" ({e(doctor['distance_km'])} km)" if doctor.get("distance_km") is not None else ""
+        doc_block = (f"<p><b>Sent to:</b> {e(doctor.get('name'))}, {e(doctor.get('clinic_name'))}, {e(doctor.get('address'))}"
+                     f"{distance} &middot; <b>Urgency:</b> {e(urgency)}</p>")
+    sections = []
+    for eye in ("right", "left", "unknown"):
+        rows = [v for v in visits if v["eye"] == eye]
+        if not rows:
+            continue
+        measured = [v for v in rows if v["severity"] != "retake" and v["encroachment_mm"] is not None]
+        latest = next((v for v in reversed(rows) if v["severity"] != "retake"), rows[-1])
+        color = SEVERITY_COLORS.get(latest["severity"], "#344054")
+
+        summary = f"Latest: <b style='color:{color}'>{e(latest['severity'].upper())}</b>"
+        summary += f", grade {e(latest['grade'])}" if latest.get("grade") else ", no growth seen"
+        if latest.get("encroachment_mm") is not None:
+            summary += f", {float(latest['encroachment_mm']):.1f} mm onto the cornea"
+        if len(measured) >= 2:
+            first, last = measured[0], measured[-1]
+            change = float(last["encroachment_mm"]) - float(first["encroachment_mm"])
+            days = max(1.0, (last["created_at"] - first["created_at"]).total_seconds() / 86400)
+            rate = f", {change / days * 365:+.1f} mm/year" if days >= 30 else ""
+            summary += (f"<br/>Change since first measured visit ({first['created_at']:%d %b %Y}): "
+                        f"<b>{change:+.1f} mm</b> over {int(days)} days{rate}")
+        chart = _mm_chart_svg([(v["created_at"], float(v["encroachment_mm"])) for v in measured]) if len(measured) >= 2 else ""
+
+        # First vs latest, side by side: the quickest way to see growth.
+        compare = ""
+        shown = [v for v in rows if v["severity"] != "retake"]
+        if len(shown) >= 2:
+            figs = []
+            for label, v in (("First visit", shown[0]), ("Latest visit", shown[-1])):
+                src = _thumb_b64(v["overlay_path"]) or _thumb_b64(v["image_path"])
+                if src:
+                    mm = f" &middot; {float(v['encroachment_mm']):.1f} mm" if v.get("encroachment_mm") is not None else ""
+                    figs.append(f'<figure style="margin:0;flex:1;min-width:220px"><img src="{src}" style="width:100%;border-radius:8px"/>'
+                                f'<figcaption style="font-size:12px;color:#667085">{label}, {v["created_at"]:%d %b %Y}{mm}</figcaption></figure>')
+            if figs:
+                compare = f'<h4>First and latest photo</h4><div style="display:flex;gap:8px;flex-wrap:wrap">{"".join(figs)}</div>'
+
+        table, prev_mm = [], None
+        for v in rows:
+            mm = v.get("encroachment_mm")
+            delta = ""
+            if v["severity"] != "retake" and mm is not None:
+                if prev_mm is not None:
+                    delta = f"{float(mm) - prev_mm:+.1f}"
+                prev_mm = float(mm)
+            prob = v.get("pterygium_probability")
+            table.append(
+                f"<tr><td>{v['created_at']:%d %b %Y}</td>"
+                f"<td>{'photo not usable' if v['severity'] == 'retake' else (e(v['grade']) if v.get('grade') else 'none')}</td>"
+                f"<td>{'-' if mm is None else f'{float(mm):.1f}'}</td><td>{delta or '-'}</td>"
+                f"<td>{'-' if prob is None else f'{float(prob) * 100:.0f}%'}</td>"
+                f"<td style='color:{SEVERITY_COLORS.get(v['severity'], '#344054')}'>{e(v['severity'])}</td>"
+                f"<td>{e(v.get('worker_name'))}</td></tr>"
+            )
+        gallery = "".join(
+            f'<figure style="margin:0;width:170px"><img src="{src}" style="width:100%;border-radius:6px"/>'
+            f'<figcaption style="font-size:11px;color:#667085">{v["created_at"]:%d %b %Y}</figcaption></figure>'
+            for v in shown if (src := _thumb_b64(v["image_path"], 360))
+        )
+        title = "Eye not recorded" if eye == "unknown" else f"{eye.capitalize()} eye"
+        sections.append(f"""
+<h3 style="border-bottom:2px solid #eaecf0;padding-bottom:4px">{title} &middot; {len(rows)} visit{'s' if len(rows) != 1 else ''}</h3>
+<p>{summary}</p>{chart}{compare}
+<h4>All visits</h4>
+<table cellpadding="6" style="border-collapse:collapse;width:100%;font-size:13px" border="1">
+<tr style="background:#f2f4f7"><th>Date</th><th>Grade</th><th>mm</th><th>Change</th><th>P(pterygium)</th><th>Severity</th><th>Screened by</th></tr>
+{''.join(table)}</table>
+{f'<h4>Photos at each visit</h4><div style="display:flex;gap:8px;flex-wrap:wrap">{gallery}</div>' if gallery else ''}""")
+
+    return f"""<!doctype html><html><head><meta charset="utf-8"/><title>Eye growth report - {e(patient['name'])}</title></head>
+<body style="font-family:Arial,Helvetica,sans-serif;color:#101828;max-width:860px;margin:auto;padding:16px">
+<h2 style="margin:0">Pterygium growth report</h2>
+<p style="color:#667085;margin:4px 0 12px">CareSync AI &middot; community eye screening &middot; generated {now:%d %b %Y %H:%M} UTC</p>
+{doc_block}
+<p><b>{e(patient['name'])}</b>, {e(patient.get('age'))} y, {e(patient.get('sex'))} &middot; {e(patient.get('village'))}
+&middot; phone {e(patient.get('phone'))}<br/>Occupation: {e(patient.get('occupation'))} &middot; {len(visits)} screening(s) in total</p>
+{''.join(sections) or '<p>No screenings yet.</p>'}
+<p style="font-size:12px;color:#667085;margin-top:20px">mm = estimated growth onto the cornea from the limbus (referable if &gt; 2.5 mm).
+Measurements from phone photos vary by a few tenths of a mm between visits; look at the trend, not one change.
+Decision support only &mdash; not a diagnosis. Final assessment must be made by an ophthalmologist.</p>
+</body></html>"""
+
+
+def save_growth_report(worker_id: str, patient_id: str) -> str:
+    patient = _get_patient_row(worker_id, patient_id)
+    rel = _write_report(f"patient_{patient_id}.html", render_growth_report_html(patient, _patient_visits(patient_id)))
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE asha_patients SET growth_report_path = %s, growth_report_at = now() WHERE id = %s", (rel, patient_id))
+    return rel
+
+
+def growth_report_html(worker_id: str, patient_id: str) -> str:
+    """The saved growth report; rebuilt if it is missing or older than the latest screening."""
+    patient = _get_patient_row(worker_id, patient_id)
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT max(created_at) AS latest FROM eye_screenings WHERE patient_id = %s", (patient_id,))
+        latest = cur.fetchone()["latest"]
+    saved = _read_report(patient.get("growth_report_path"))
+    stale = latest is not None and (patient.get("growth_report_at") is None or patient["growth_report_at"] < latest)
+    if saved is None or stale:
+        saved = _read_report(save_growth_report(worker_id, patient_id))
+    return saved or ""
+
+
+def send_growth_report(worker: dict[str, Any], patient_id: str, doctor_id: str | None) -> dict[str, Any]:
+    """Send the patient's growth report to an eye doctor (the nearest one unless chosen)."""
+    patient = _get_patient_row(str(worker["id"]), patient_id)
+    visits = _patient_visits(patient_id)
+    usable = [v for v in visits if v["severity"] != "retake"]
+    if not usable:
+        raise AshaError(400, "not_referable", "Screen at least one eye with a usable photo first")
+    anchor = max(usable, key=lambda v: (SEVERITY_ORDER.index(v["severity"]), v["created_at"]))  # worst, then newest
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT latitude, longitude FROM eye_screenings WHERE id = %s", (anchor["id"],))
+        loc = cur.fetchone()
+    lat = loc["latitude"] if loc["latitude"] is not None else patient.get("latitude")
+    lon = loc["longitude"] if loc["longitude"] is not None else patient.get("longitude")
+    if doctor_id:
+        doctors = [d for d in nearest_eye_doctors(lat, lon, limit=50) if d["id"] == doctor_id]
+    else:
+        doctors = nearest_eye_doctors(lat, lon, limit=1)
+    if not doctors:
+        raise AshaError(404, "no_doctor", "No eye doctor with a known location was found")
+    doc = doctors[0]
+    urgency = "urgent" if anchor["severity"] == "high" else "routine"
+
+    report = render_growth_report_html(patient, visits, doc, urgency)
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
+    sent_copy = _write_report(f"sent/patient_{patient_id}_{doc['id']}_{stamp}.html", report)
+    subject = f"[{urgency.upper()}] Pterygium growth report - {patient['name']} ({patient.get('village') or 'village n/a'})"
+    delivery = _deliver(doc, subject, report,
+                        f"{subject}\n{len(visits)} screening(s). Open CareSync > Eye Referrals to view the growth report.",
+                        f"CareSync: {urgency} pterygium growth report for {patient['name']} "
+                        f"({patient.get('village') or ''}), {len(visits)} visit(s). See Eye Referrals in CareSync.")
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO eye_referrals (screening_id, doctor_id, distance_km, urgency, trigger, delivery, kind, report_path)
+               VALUES (%s,%s,%s,%s,'manual',%s,'growth',%s)
+               ON CONFLICT (screening_id, doctor_id) DO UPDATE SET urgency = EXCLUDED.urgency, delivery = EXCLUDED.delivery,
+                   kind = 'growth', report_path = EXCLUDED.report_path, status = 'sent', updated_at = now()
+               RETURNING *""",
+            (anchor["id"], doc["id"], doc.get("distance_km"), urgency, Json(delivery), sent_copy),
+        )
+        ref = cur.fetchone()
+    out = _jsonable(ref)
+    out["doctor"] = doc
+    return out
+
+
+def referral_report_html(referral_id: str, doctor_id: str) -> str:
+    """Exactly the report the doctor was sent (growth or single screening)."""
+    if not (_is_uuid(referral_id) and _is_uuid(doctor_id)):
+        raise AshaError(404, "not_found", "Referral not found")
+    with _conn() as conn, conn.cursor() as cur:
+        cur.execute("SELECT screening_id, report_path FROM eye_referrals WHERE id = %s AND doctor_id = %s", (referral_id, doctor_id))
+        ref = cur.fetchone()
+    if not ref:
+        raise AshaError(404, "not_found", "Referral not found")
+    saved = _read_report(ref["report_path"])
+    return saved if saved is not None else screening_report_html(str(ref["screening_id"]), doctor_id=doctor_id)

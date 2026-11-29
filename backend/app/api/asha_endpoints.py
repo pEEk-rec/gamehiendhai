@@ -200,15 +200,29 @@ async def get_screening(screening_id: str, worker=Depends(require_asha)):
 
 @router.get("/asha/screenings/{screening_id}/report", response_class=HTMLResponse)
 async def screening_report(screening_id: str, worker=Depends(require_asha)):
+    """The report saved when this screening's result came in."""
     try:
-        s = await run_in_threadpool(lambda: svc.get_screening(screening_id, worker_id=str(worker["id"])))
+        return HTMLResponse(await run_in_threadpool(lambda: svc.screening_report_html(screening_id, worker_id=str(worker["id"]))))
     except AshaError as exc:
         return _err(exc)
-    ref = (s.get("referrals") or [None])[-1]
-    doctor = None
-    if ref:
-        doctor = {"name": ref["doctor_name"], "clinic_name": ref["clinic_name"], "address": ref["address"], "distance_km": ref["distance_km"]}
-    return HTMLResponse(svc.render_report_html(s, doctor, ref["urgency"] if ref else None))
+
+
+@router.get("/asha/patients/{patient_id}/report", response_class=HTMLResponse)
+async def patient_growth_report(patient_id: str, worker=Depends(require_asha)):
+    """The patient's saved growth report: every visit, both eyes, photos and mm over time."""
+    try:
+        return HTMLResponse(await run_in_threadpool(lambda: svc.growth_report_html(str(worker["id"]), patient_id)))
+    except AshaError as exc:
+        return _err(exc)
+
+
+@router.post("/asha/patients/{patient_id}/send-report")
+async def send_patient_report(patient_id: str, body: ReferRequest, worker=Depends(require_asha)):
+    """Send the growth report to an eye doctor (nearest unless doctor_id is given)."""
+    try:
+        return await run_in_threadpool(lambda: svc.send_growth_report(worker, patient_id, body.doctor_id))
+    except AshaError as exc:
+        return _err(exc)
 
 
 @router.post("/asha/screenings/{screening_id}/refer")
@@ -253,6 +267,15 @@ async def eye_referral_screening(referral_id: str, doctor_id: str):
         return _err(exc)
     s["referral"] = ref
     return s
+
+
+@router.get("/eye-referrals/{referral_id}/report", response_class=HTMLResponse)
+async def eye_referral_report(referral_id: str, doctor_id: str):
+    """Exactly the report this doctor was sent (growth report or single screening)."""
+    try:
+        return HTMLResponse(await run_in_threadpool(lambda: svc.referral_report_html(referral_id, doctor_id)))
+    except AshaError as exc:
+        return _err(exc)
 
 
 @router.put("/eye-referrals/{referral_id}")

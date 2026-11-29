@@ -5,12 +5,14 @@ import { X } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
 import {
   getDoctorReferrals,
+  getReferralReportHtml,
   getReferralScreening,
   updateDoctorReferral,
   type DoctorReferral,
   type Screening,
 } from "@/services/asha-api";
 import { ErrorBanner, ScreeningReport, SeverityBadge, formatWhen, inputClass } from "@/components/asha/ui";
+import { ReportButtons, reportFilename } from "@/components/asha/report-actions";
 import { cn } from "@/lib/utils";
 
 const STATUSES = [
@@ -110,6 +112,7 @@ export default function EyeReferralsPage() {
                   <td className="px-4 py-2.5">
                     {r.person_name} <span className="text-xs font-normal text-muted-foreground">{r.age ?? "-"}y {r.sex?.charAt(0).toUpperCase()} &middot; {r.eye}</span>
                     {r.urgency === "urgent" && <span className="ml-2 rounded bg-destructive px-1.5 py-0.5 text-[10px] uppercase text-white">urgent</span>}
+                    {r.kind === "growth" && <span className="ml-2 rounded bg-primary/15 px-1.5 py-0.5 text-[10px] uppercase text-primary">growth report</span>}
                   </td>
                   <td>{r.village || "-"}</td>
                   <td><SeverityBadge severity={r.severity} short /></td>
@@ -137,6 +140,17 @@ export default function EyeReferralsPage() {
                 </p>
               </div>
               <button onClick={() => setOpen(null)} className="rounded-lg p-2 hover:bg-accent" aria-label="Close"><X className="size-5" /></button>
+            </div>
+
+            <div className="mb-5 rounded-xl border border-border bg-card p-4">
+              <p className="mb-2 text-sm font-medium">
+                {open.kind === "growth" ? "Growth report: every visit, both eyes, photos and mm over time" : "Screening report as sent"}
+              </p>
+              <ReportButtons
+                load={() => getReferralReportHtml(doctorId, open.id)}
+                filename={reportFilename(open.kind === "growth" ? "growth-report" : "eye-report", open.person_name, open.village)}
+                onError={setError}
+              />
             </div>
 
             <div className="mb-5 space-y-3 rounded-xl border border-border bg-card p-4">

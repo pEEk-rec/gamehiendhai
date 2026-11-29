@@ -5,7 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, Printer, Send } from "lucide-react";
 import { useLocalAuth } from "@/lib/local-auth";
-import { AshaApiError, getScreening, referScreening, type Screening } from "@/services/asha-api";
+import { AshaApiError, getScreening, getScreeningReportHtml, referScreening, type Screening } from "@/services/asha-api";
+import { ReportButtons, reportFilename } from "@/components/asha/report-actions";
 import { Card, DoctorCard, ErrorBanner, ScreeningReport, formatWhen } from "@/components/asha/ui";
 
 export default function ScreeningDetail() {
@@ -52,7 +53,12 @@ export default function ScreeningDetail() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link href="/asha/screenings" className="inline-flex items-center gap-1 text-sm text-muted-foreground"><ArrowLeft className="size-4" />Screenings</Link>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <ReportButtons
+            load={() => getScreeningReportHtml(token || "", screeningId)}
+            filename={reportFilename("eye-report", s.person_name, s.eye, s.created_at.slice(0, 10))}
+            onError={setError}
+          />
           {s.severity === "retake" && (
             <Link href="/asha/screen" className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">Retake photo</Link>
           )}
