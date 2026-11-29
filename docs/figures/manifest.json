@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29 09:50",
+  "generated": "2026-11-29 09:52",
   "figures": [
     {
       "id": "H1_data_map",
@@ -12,7 +12,7 @@
         "backend/app/ml_models/pterygium_risk_model.json (n_train)",
         "docs/results/phone_pool_audit.json (if present)"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:51"
     },
     {
       "id": "H2_audit_waterfall",
@@ -23,7 +23,7 @@
         "ml/data/external/clean_index.csv",
         "docs/results/external_audit.md"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:51"
     },
     {
       "id": "H3_roc_internal_vs_external",
@@ -35,7 +35,7 @@
         "ml/v3/preds/eval_A.csv",
         "ml/v3/preds/eval_G2.csv"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H4_shortcut_audit",
@@ -49,7 +49,7 @@
         "ml/v3/preds/eval_G2.csv",
         "ml/v3/preds/calibration_slid_A.csv"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H5_loso_heatmap",
@@ -60,7 +60,7 @@
         "docs/results/c2_holdout_SLID.json",
         "docs/results/c2_holdout_S3.json"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H6_decision_chart",
@@ -71,7 +71,7 @@
         "ml/v3/preds/calibration_slid_A.csv",
         "backend/app/ml_models/calibration.json"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H7_measurement_prod",
@@ -81,7 +81,7 @@
       "sources": [
         "ml/v3/preds/measure_prod.csv"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H8_camp_funnel",
@@ -91,7 +91,7 @@
       "sources": [
         "docs/results/camp_simulation.json"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H9_s4_finalists",
@@ -103,7 +103,7 @@
         "docs/results/q4_preregistration.json",
         "docs/results/s4_indomain_cv.json"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "H10_limbus_accuracy",
@@ -113,7 +113,7 @@
       "sources": [
         "docs/results/limbus_eval.json"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     },
     {
       "id": "S1_stress_test",
@@ -125,7 +125,7 @@
         "docs/results/stress_test_v3gate.json",
         "ml/v3/preds/stress_A.csv"
       ],
-      "generated": "2026-11-29 09:50"
+      "generated": "2026-11-29 09:52"
     }
   ],
   "pending": []

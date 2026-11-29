@@ -42,7 +42,7 @@ def set_title(fig, title: str, sub: str = "") -> None:
     wrapped = textwrap.fill(title, 66); n = len(wrapped.splitlines())
     fig.text(0.04, 0.965, wrapped, fontsize=26, weight="bold", color=INK, va="top", linespacing=1.15)
     if sub:
-        fig.text(0.04, 0.965 - 0.052 * n - 0.012, sub, fontsize=15, color=SUB, va="top")
+        fig.text(0.04, 0.965 - 0.052 * n - 0.012, textwrap.fill(sub, 150), fontsize=15, color=SUB, va="top", linespacing=1.2)
 
 
 def new_fig(title: str, subtitle: str = ""):
