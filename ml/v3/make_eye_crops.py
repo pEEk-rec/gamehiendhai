@@ -55,10 +55,16 @@ def main() -> None:
             b = bucket(r["cluster"])
             fold = "-1" if (r["source"] == "S3" and b == 0) else str(b) if r["source"] == "S3" else "S4_SEALED"
             items.append((r["source"], f"{r['source'].lower()}_{Path(r['file']).stem[:60]}", EXT / r["file"], r["label"], fold, r["cluster"]))
+    excl = set()
+    ex_p = ROOT / "ml/data/provenance_exclude.csv"
+    if ex_p.exists():  # questionable provenance (captions, figure pages, watermarks): out of classifier training
+        excl = {(r["source"], r["file"]) for r in csv.DictReader(open(ex_p, encoding="utf-8"))}
+        items = [it for it in items if not (it[0] == "S3" and ("S3", str(it[2].relative_to(EXT)).replace(chr(92), "/")) in excl)]
     pool_idx = ROOT / "ml/data/phone_pool/clean_index_phone.csv"
     if pool_idx.exists():  # audited, de-duplicated phone pool; classes: pterygium vs other (normal and the other diseases); no pinguecula exists in these sets
         for r in csv.DictReader(open(pool_idx, encoding="utf-8")):
-            if r["keep"] == "1":
+            # stock-style 'normal' pool photos are kept OUT of the classifier (style shortcut risk); they are used only for YOLO's eye class
+            if r["keep"] == "1" and r["label"] != "normal" and ("POOL", r["file"]) not in excl:
                 b = int(r["bucket"]); fold = "-1" if b == 0 else str(b)
                 items.append(("POOL", f"pool_{r['set']}_{Path(r['file']).stem[:50]}", ROOT / "ml/data/phone_pool/x" / r["file"],
                               "pterygium" if r["label"] == "pterygium" else "other", fold, r["group"]))

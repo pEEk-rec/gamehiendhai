@@ -85,5 +85,16 @@
       ]
     }
   },
-  "missing": "kyudi/eye-condision (pinguecula) not downloaded"
+  "provenance_screen": {
+    "flagged": 102,
+    "kept_after_check_pterygium": 4,
+    "excluded": 98,
+    "excluded_by_source_label": {
+      "S3/other": 8,
+      "S3/pinguecula": 1,
+      "POOL/other": 69,
+      "POOL/normal": 20
+    }
+  },
+  "limitation": "No pinguecula in the phone pool: kyudi/eye-condision page shows 0 images (limitation, not a to-do)."
 }

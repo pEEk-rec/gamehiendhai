@@ -28,7 +28,7 @@ from pydantic import BaseModel, Field
 from PIL import Image, ImageOps
 from starlette.concurrency import run_in_threadpool
 
-from app.services import eye_localize, shadow_log, v3_decision
+from app.services import eye_localize, limbus_scan, shadow_log, v3_decision
 from app.services import eye_screening_service as svc
 
 router = APIRouter(tags=["demo"])
@@ -138,11 +138,24 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
         }
     classes = (meta.get("classifier") or {}).get("classes") or ["other", "pinguecula", "pterygium"]
     p_cal = v3_decision.p_calibrated(analysis["raw_logits"], classes) if analysis.get("raw_logits") else None
+    # LimbusScan: robust limbus ellipse (fitted away from the lesion) + unwrapped strip, shown to the doctor with its own measurement.
+    # It halves the limbus-fit error vs the expert limbus (0.42 -> 0.21 mm, docs/results/limbus_eval.json) and is unbiased on its own definition,
+    # but its depth reads ~0.66 mm shallower than the grading definition the 2.5 mm referral line was set on, so TIERS KEEP the validated
+    # grading mm until a clinician reference decides between the two definitions.
+    limbus = None
+    if analysis.get("labels") is not None and grading.get("cornea_found") and trust["passed"]:
+        try:
+            lab = analysis["labels"]
+            limbus = limbus_scan.scan(np.asarray(shown.convert("RGB").resize((lab.shape[1], lab.shape[0]), Image.BILINEAR)), lab)
+        except Exception:  # an explanation must never break the analysis
+            limbus = None
+    result["limbus_scan"] = limbus
     mm_now = grading.get("encroachment_mm") if grading.get("pterygium_found") else None
     prev = opts.get("previous_mm")
     growth = round(mm_now - prev, 2) if (prev is not None and mm_now is not None) else None
     result.update(v3_decision.decide(mode=mode, trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth,
                                      blurred=opts.get("blurred_vision"), exposure_band=opts.get("exposure_band")))
+    result["mm_method"] = "grading_circle" if grading.get("pterygium_found") else None
     result["eye_crop"] = {"method": crop["method"], "iris_radius_px": crop["iris_radius_px"]}
     if mode == "shadow":  # shadow mode: log the AI estimate silently (no image, no personal data) so it can be compared with the doctor's label
         try:

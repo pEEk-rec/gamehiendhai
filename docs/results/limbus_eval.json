@@ -1,0 +1,44 @@
+{
+  "n": 511,
+  "reference": "SLID expert cornea annotation (ellipse / circle / polygon) on the sealed test fold",
+  "pterygium": {
+    "n": 32,
+    "baseline": {
+      "fitted": 32,
+      "centre_err_pct_median": 5.81,
+      "centre_err_pct_p90": 12.44,
+      "radius_err_pct_median": 1.59,
+      "radius_err_pct_p90": 6.04
+    },
+    "robust": {
+      "fitted": 32,
+      "centre_err_pct_median": 3.36,
+      "centre_err_pct_p90": 8.0,
+      "radius_err_pct_median": 1.35,
+      "radius_err_pct_p90": 6.78
+    }
+  },
+  "other_eyes": {
+    "n": 479,
+    "baseline": {
+      "fitted": 476,
+      "centre_err_pct_median": 8.18,
+      "centre_err_pct_p90": 17.64,
+      "radius_err_pct_median": 3.02,
+      "radius_err_pct_p90": 9.83
+    },
+    "robust": {
+      "fitted": 476,
+      "centre_err_pct_median": 2.63,
+      "centre_err_pct_p90": 17.66,
+      "radius_err_pct_median": 1.59,
+      "radius_err_pct_p90": 10.2
+    }
+  },
+  "max_mm_vs_expert_limbus": {
+    "n": 30,
+    "baseline_mae_mm": 0.419,
+    "robust_mae_mm": 0.207,
+    "note": "same predicted lesion in all three; only the limbus differs, so this isolates the limbus-fit error"
+  }
+}
