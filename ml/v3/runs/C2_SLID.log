@@ -1,0 +1,56 @@
+device: cuda train sources: ['S3', 'POOL'] n_train 2181
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_c2.py:109: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step(); tot += float(loss.detach())
+[C2 holdout_SLID] ep 1/14 loss=2.394 val AUC per source={'S3': 0.9923, 'POOL': 0.973} (228s)
+[C2 holdout_SLID] ep 2/14 loss=0.751 val AUC per source={'S3': 0.9955, 'POOL': 0.9842} (98s)
+[C2 holdout_SLID] ep 3/14 loss=0.549 val AUC per source={'S3': 0.9917, 'POOL': 0.979} (123s)
+[C2 holdout_SLID] ep 4/14 loss=0.386 val AUC per source={'S3': 0.9972, 'POOL': 0.9779} (118s)
+[C2 holdout_SLID] ep 5/14 loss=0.380 val AUC per source={'S3': 0.9983, 'POOL': 0.9788} (108s)
+[C2 holdout_SLID] ep 6/14 loss=0.326 val AUC per source={'S3': 0.9904, 'POOL': 0.9812} (83s)
+[C2 holdout_SLID] ep 7/14 loss=0.292 val AUC per source={'S3': 0.9994, 'POOL': 0.9803} (76s)
+[C2 holdout_SLID] ep 8/14 loss=0.273 val AUC per source={'S3': 0.9989, 'POOL': 0.9762} (73s)
+[C2 holdout_SLID] ep 9/14 loss=0.269 val AUC per source={'S3': 0.9985, 'POOL': 0.981} (75s)
+[C2 holdout_SLID] ep 10/14 loss=0.257 val AUC per source={'S3': 0.9991, 'POOL': 0.9859} (84s)
+[C2 holdout_SLID] ep 11/14 loss=0.251 val AUC per source={'S3': 1.0, 'POOL': 0.9858} (78s)
+[C2 holdout_SLID] ep 12/14 loss=0.247 val AUC per source={'S3': 1.0, 'POOL': 0.98} (74s)
+[C2 holdout_SLID] ep 13/14 loss=0.241 val AUC per source={'S3': 0.9991, 'POOL': 0.9796} (76s)
+[C2 holdout_SLID] ep 14/14 loss=0.248 val AUC per source={'S3': 0.9998, 'POOL': 0.9808} (74s)
+exported classifier.onnx (30.8 MB), max |torch-onnx| = 5.48e-03
+Traceback (most recent call last):
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_c2.py", line 141, in <module>
+    main()
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_c2.py", line 126, in main
+    z = logits_of(model, test, dev); p = torch.softmax(torch.from_numpy(z), 1)[:, 2].numpy()
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\utils\_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_c2.py", line 67, in logits_of
+    zs.append(model(x.to(dev)).float().cpu().numpy())
+              ^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\timm\models\efficientnet.py", line 380, in forward
+    x = self.forward_features(x)
+        ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\timm\models\efficientnet.py", line 353, in forward_features
+    x = self.conv_stem(x)
+        ^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1779, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\nn\modules\module.py", line 1790, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\nn\modules\conv.py", line 553, in forward
+    return self._conv_forward(input, self.weight, self.bias)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\nn\modules\conv.py", line 548, in _conv_forward
+    return F.conv2d(
+           ^^^^^^^^^
+RuntimeError: Input type (torch.cuda.HalfTensor) and weight type (torch.FloatTensor) should be the same

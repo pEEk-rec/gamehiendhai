@@ -1,0 +1,290 @@
+====================================================================================================
+1 SLID pterygium A (validated) | old verdict: Pterygium detected | old p: 0.909 | old grading: {'grade': 2, 'encroachment_mm': 2.56, 'fraction_to_pupil': 0.67, 'side': 'right of image', 'refer': True, 'referable_mm': 2.5}
+{
+ "retake": false,
+ "deployment_mode": "validated",
+ "deployment_notice": null,
+ "trust": {
+  "passed": true,
+  "reasons": [],
+  "ood_score": -2.731,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "passthrough",
+  "iris_radius_px": null
+ },
+ "p_calibrated": 0.8425,
+ "mm": 2.56,
+ "mm_borderline": true,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": "high",
+ "tier": "refer",
+ "tier_label": "Refer",
+ "next_visit": "per local referral pathway",
+ "reasons": [
+  "Growth is past halfway to the pupil (grade 2)"
+ ],
+ "ai_tier_estimate": "refer"
+}
+====================================================================================================
+2 SLID pterygium B (validated) | old verdict: Pterygium detected | old p: 0.7783 | old grading: None
+{
+ "retake": false,
+ "deployment_mode": "validated",
+ "deployment_notice": null,
+ "trust": {
+  "passed": true,
+  "reasons": [],
+  "ood_score": -2.707,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "passthrough",
+  "iris_radius_px": null
+ },
+ "p_calibrated": 0.7166,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "disagree",
+  "detail": "The classifier sees a pterygium but no growth could be outlined on the cornea."
+ },
+ "growth_mm": null,
+ "exposure_band": "high",
+ "tier": "doctor_review",
+ "tier_label": "Doctor review",
+ "next_visit": "after doctor review",
+ "reasons": [
+  "The classifier sees a pterygium but no growth could be outlined on the cornea."
+ ],
+ "ai_tier_estimate": "doctor_review"
+}
+====================================================================================================
+3 SLID normal (validated) | old verdict: None | old p: 0.0048 | old grading: None
+{
+ "retake": true,
+ "deployment_mode": "validated",
+ "deployment_notice": null,
+ "trust": {
+  "passed": false,
+  "reasons": [
+   "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."
+  ],
+  "ood_score": -4.76,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "passthrough",
+  "iris_radius_px": null
+ },
+ "p_calibrated": null,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": null,
+ "tier": "retake",
+ "tier_label": "Retake / cannot assess",
+ "next_visit": "now (if the retake also fails: refer for an in-person check)",
+ "reasons": [
+  "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead.",
+  "Retake: fill the frame with one open eye, looking straight ahead."
+ ],
+ "ai_tier_estimate": "retake"
+}
+====================================================================================================
+4 S4 phone pterygium (shadow) | old verdict: Possible pterygium - refer for review | old p: 0.0521 | old grading: None
+{
+ "retake": false,
+ "deployment_mode": "shadow",
+ "deployment_notice": "AI estimate (not yet validated on phone photos), sent for doctor review.",
+ "trust": {
+  "passed": true,
+  "reasons": [],
+  "ood_score": -2.939,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "yolo_eye",
+  "iris_radius_px": null
+ },
+ "p_calibrated": 0.0842,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": null,
+ "tier": "doctor_review",
+ "tier_label": "Doctor review",
+ "next_visit": "after doctor review",
+ "reasons": [
+  "Phone photo: the AI estimate is not yet validated, so a doctor reviews it",
+  "AI estimate alone would be: Routine"
+ ],
+ "ai_tier_estimate": "routine"
+}
+====================================================================================================
+5 blurry SLID photo (validated) | old verdict: None | old p: 0.2749 | old grading: None
+{
+ "retake": true,
+ "deployment_mode": "validated",
+ "deployment_notice": null,
+ "trust": {
+  "passed": false,
+  "reasons": [
+   "Photo is blurred. Hold the phone steady and tap to focus on the eye."
+  ],
+  "ood_score": -2.947,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "passthrough",
+  "iris_radius_px": null
+ },
+ "p_calibrated": null,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": "high",
+ "tier": "retake",
+ "tier_label": "Retake / cannot assess",
+ "next_visit": "now (if the retake also fails: refer for an in-person check)",
+ "reasons": [
+  "Photo is blurred. Hold the phone steady and tap to focus on the eye.",
+  "Retake: fill the frame with one open eye, looking straight ahead."
+ ],
+ "ai_tier_estimate": "retake"
+}
+====================================================================================================
+6 non-eye photo: temple (shadow) | old verdict: None | old p: 0.1219 | old grading: None
+{
+ "retake": true,
+ "deployment_mode": "shadow",
+ "deployment_notice": "AI estimate (not yet validated on phone photos), sent for doctor review.",
+ "trust": {
+  "passed": false,
+  "reasons": [
+   "No eye found in the photo. Fill the frame with one open eye, looking straight ahead.",
+   "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead."
+  ],
+  "ood_score": -4.699,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "passthrough",
+  "iris_radius_px": null
+ },
+ "p_calibrated": null,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": "high",
+ "tier": "retake",
+ "tier_label": "Retake / cannot assess",
+ "next_visit": "now (if the retake also fails: refer for an in-person check)",
+ "reasons": [
+  "No eye found in the photo. Fill the frame with one open eye, looking straight ahead.",
+  "Could not find the eye (cornea) in the photo. Fill the frame with one open eye, looking straight ahead.",
+  "Retake: fill the frame with one open eye, looking straight ahead."
+ ],
+ "ai_tier_estimate": "retake"
+}
+====================================================================================================
+7 non-eye photo: flower (validated) | old verdict: None | old p: 0.0329 | old grading: None
+{
+ "retake": true,
+ "deployment_mode": "validated",
+ "deployment_notice": null,
+ "trust": {
+  "passed": false,
+  "reasons": [
+   "No eye found in the photo. Fill the frame with one open eye, looking straight ahead.",
+   "The photo does not look like a single eye (the cornea outline is not one round shape)."
+  ],
+  "ood_score": -3.696,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "passthrough",
+  "iris_radius_px": null
+ },
+ "p_calibrated": null,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": "high",
+ "tier": "retake",
+ "tier_label": "Retake / cannot assess",
+ "next_visit": "now (if the retake also fails: refer for an in-person check)",
+ "reasons": [
+  "No eye found in the photo. Fill the frame with one open eye, looking straight ahead.",
+  "The photo does not look like a single eye (the cornea outline is not one round shape).",
+  "Retake: fill the frame with one open eye, looking straight ahead."
+ ],
+ "ai_tier_estimate": "retake"
+}
+====================================================================================================
+8 S4 phone normal (shadow) | old verdict: No pterygium detected | old p: 0.0059 | old grading: None
+{
+ "retake": false,
+ "deployment_mode": "shadow",
+ "deployment_notice": "AI estimate (not yet validated on phone photos), sent for doctor review.",
+ "trust": {
+  "passed": true,
+  "reasons": [],
+  "ood_score": -2.191,
+  "ood_threshold": -1.2692,
+  "provisional": true
+ },
+ "eye_crop": {
+  "method": "yolo_eye",
+  "iris_radius_px": null
+ },
+ "p_calibrated": 0.0153,
+ "mm": null,
+ "mm_borderline": false,
+ "consistency": {
+  "status": "ok",
+  "detail": "Classifier and segmenter agree."
+ },
+ "growth_mm": null,
+ "exposure_band": null,
+ "tier": "doctor_review",
+ "tier_label": "Doctor review",
+ "next_visit": "after doctor review",
+ "reasons": [
+  "Phone photo: the AI estimate is not yet validated, so a doctor reviews it",
+  "AI estimate alone would be: Routine"
+ ],
+ "ai_tier_estimate": "routine"
+}

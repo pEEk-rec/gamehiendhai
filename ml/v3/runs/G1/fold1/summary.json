@@ -1,0 +1,135 @@
+{
+  "fold": 1,
+  "train": 1576,
+  "val": 520,
+  "val_pterygium": 33,
+  "best_val_auc": 0.9337,
+  "test_auc_single": 0.9846,
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 2.9006,
+      "val_auc": 0.6886
+    },
+    {
+      "epoch": 2,
+      "loss": 1.7787,
+      "val_auc": 0.8033
+    },
+    {
+      "epoch": 3,
+      "loss": 1.1326,
+      "val_auc": 0.8194
+    },
+    {
+      "epoch": 4,
+      "loss": 0.7642,
+      "val_auc": 0.851
+    },
+    {
+      "epoch": 5,
+      "loss": 0.6557,
+      "val_auc": 0.8405
+    },
+    {
+      "epoch": 6,
+      "loss": 0.5103,
+      "val_auc": 0.9177
+    },
+    {
+      "epoch": 7,
+      "loss": 0.5106,
+      "val_auc": 0.875
+    },
+    {
+      "epoch": 8,
+      "loss": 0.4428,
+      "val_auc": 0.8857
+    },
+    {
+      "epoch": 9,
+      "loss": 0.4123,
+      "val_auc": 0.8767
+    },
+    {
+      "epoch": 10,
+      "loss": 0.4297,
+      "val_auc": 0.8591
+    },
+    {
+      "epoch": 11,
+      "loss": 0.3692,
+      "val_auc": 0.8714
+    },
+    {
+      "epoch": 12,
+      "loss": 0.3479,
+      "val_auc": 0.8981
+    },
+    {
+      "epoch": 13,
+      "loss": 0.3254,
+      "val_auc": 0.8433
+    },
+    {
+      "epoch": 14,
+      "loss": 0.3265,
+      "val_auc": 0.9159
+    },
+    {
+      "epoch": 15,
+      "loss": 0.2916,
+      "val_auc": 0.924
+    },
+    {
+      "epoch": 16,
+      "loss": 0.2898,
+      "val_auc": 0.9316
+    },
+    {
+      "epoch": 17,
+      "loss": 0.2858,
+      "val_auc": 0.9337
+    },
+    {
+      "epoch": 18,
+      "loss": 0.2754,
+      "val_auc": 0.9024
+    },
+    {
+      "epoch": 19,
+      "loss": 0.2641,
+      "val_auc": 0.9093
+    },
+    {
+      "epoch": 20,
+      "loss": 0.2566,
+      "val_auc": 0.8898
+    },
+    {
+      "epoch": 21,
+      "loss": 0.2689,
+      "val_auc": 0.9106
+    },
+    {
+      "epoch": 22,
+      "loss": 0.2688,
+      "val_auc": 0.924
+    },
+    {
+      "epoch": 23,
+      "loss": 0.2497,
+      "val_auc": 0.9277
+    },
+    {
+      "epoch": 24,
+      "loss": 0.2626,
+      "val_auc": 0.9217
+    },
+    {
+      "epoch": 25,
+      "loss": 0.2636,
+      "val_auc": 0.927
+    }
+  ]
+}

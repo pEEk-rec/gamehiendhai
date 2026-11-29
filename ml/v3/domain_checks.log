@@ -1,0 +1,48 @@
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1795900754.108847   34808 face_landmarker_graph.cc:181] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1795900754.122385   40072 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795900754.143623   40072 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+{
+  "energy_threshold_95pct_SLID_val": -1.8506,
+  "S3": {
+    "n": 823,
+    "n_pterygium": 220,
+    "1_modelA_original_auc": 0.4452,
+    "1_crop_success_pct": 8.1,
+    "1_modelA_crop_auc_all_with_passthrough": 0.4504,
+    "1_modelA_original_auc_cropped_subset": 0.4364,
+    "1_modelA_crop_auc_cropped_subset": 0.5712,
+    "1_cropped_subset_n_pos": 12,
+    "2_segmenter_cross_auc": 0.5581,
+    "2_segmenter_area_auc": 0.5588,
+    "2_cornea_found_pct": 99.8,
+    "2_segmenter_cross_auc_pterygium_vs_pinguecula": 0.5564,
+    "4_pct_above_energy_threshold_original": 5.7,
+    "4_pct_above_energy_threshold_after_crop": 5.0,
+    "4_mean_energy_vs_slid_val_mean": [
+      -3.728,
+      -3.808
+    ]
+  },
+  "S4": {
+    "n": 338,
+    "n_pterygium": 138,
+    "1_modelA_original_auc": 0.487,
+    "1_crop_success_pct": 30.8,
+    "1_modelA_crop_auc_all_with_passthrough": 0.5331,
+    "1_modelA_original_auc_cropped_subset": 0.4665,
+    "1_modelA_crop_auc_cropped_subset": 0.6209,
+    "1_cropped_subset_n_pos": 36,
+    "2_segmenter_cross_auc": 0.5035,
+    "2_segmenter_area_auc": 0.5066,
+    "2_cornea_found_pct": 98.8,
+    "2_segmenter_cross_auc_pterygium_vs_pinguecula": null,
+    "4_pct_above_energy_threshold_original": 27.5,
+    "4_pct_above_energy_threshold_after_crop": 19.5,
+    "4_mean_energy_vs_slid_val_mean": [
+      -2.609,
+      -3.808
+    ]
+  }
+}

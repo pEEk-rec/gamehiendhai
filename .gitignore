@@ -38,11 +38,23 @@ backend/.env
 
 # ML work (local only)
 ml/.venv*/
-ml/v3/runs/
-ml/v3/*.log
-ml/v3/testset_v3_run*.json
-ml/v3/acceptance6.txt
 backend/data/
-docs/results/*.jpg
-docs/results/*.png
-ml/v3/preds/
+
+# ML outputs: values, logs and metrics are committed; model weights are not (production models live in backend/app/ml_models)
+ml/v3/runs/**/*.pt
+ml/v3/runs/**/*.onnx
+ml/v3/runs/**/*.npz
+ml/v3/runs/YOLO/*.pt
+ml/v3/__pycache__/
+# image sheets of third-party photos whose licence does not allow public redistribution (S4 / S2 / S3 sets, commercial stock photos);
+# kept locally, regenerate with the scripts in ml/v3
+docs/results/contact_S3_*.jpg
+docs/results/contact_S4_*.jpg
+docs/results/domain_shift.png
+docs/results/external_samples.jpg
+docs/results/leak_check_s4_pairs.jpg
+docs/results/masks_S2.jpg
+docs/results/masks_S3.jpg
+docs/results/yolo_s4_detections*.jpg
+docs/results/provenance_candidates.jpg
+docs/results/provenance_pterygium_check.jpg

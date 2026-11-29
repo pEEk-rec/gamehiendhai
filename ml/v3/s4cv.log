@@ -1,0 +1,32 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[S4-CV] fold 1/5 n_train_s4=270 n_test=68 AUC=0.9509 (457s)
+[S4-CV] fold 2/5 n_train_s4=270 n_test=68 AUC=0.9759 (325s)
+[S4-CV] fold 3/5 n_train_s4=270 n_test=68 AUC=0.9545 (658s)
+[S4-CV] fold 4/5 n_train_s4=271 n_test=67 AUC=0.9528 (519s)
+[S4-CV] fold 5/5 n_train_s4=271 n_test=67 AUC=0.9556 (645s)
+{
+  "n": 338,
+  "n_pos": 138,
+  "folds": 5,
+  "epochs_per_fold": 4,
+  "replay_images": 600,
+  "fine_tuned_oof_auc_ci95": [
+    0.9559,
+    0.934,
+    0.975
+  ],
+  "per_fold_auc": [
+    0.9509,
+    0.9759,
+    0.9545,
+    0.9528,
+    0.9556
+  ],
+  "c2_final_zero_shot_same_photos_auc_ci95": [
+    0.8684,
+    0.827,
+    0.906
+  ],
+  "stats_only_probe_within_S4": 0.5874,
+  "note": "In-domain estimate only: S4 is no longer an external test after this. It measures the value of ~270 local phone photos; it cannot promote the phone path."
+}

@@ -1,0 +1,36 @@
+WARNING: Logging before InitGoogle() is written to STDERR
+W0000 00:00:1795901096.862480   11116 face_landmarker_graph.cc:181] Sets FaceBlendshapesGraph acceleration to xnnpack by default.
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+W0000 00:00:1795901096.877038   45960 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+W0000 00:00:1795901096.899245   12260 inference_feedback_manager.cc:121] Feedback manager requires a model with a single signature inference. Disabling support for feedback tensors.
+crop methods: {('slid', 'passthrough'): 1939, ('slid', 'mediapipe'): 678, ('s3', 'passthrough'): 756, ('s3', 'mediapipe'): 67}
+('S3', '-1', 'other') 63
+('S3', '-1', 'pinguecula') 56
+('S3', '-1', 'pterygium') 55
+('S3', '1', 'other') 72
+('S3', '1', 'pinguecula') 67
+('S3', '1', 'pterygium') 34
+('S3', '2', 'other') 66
+('S3', '2', 'pinguecula') 63
+('S3', '2', 'pterygium') 51
+('S3', '3', 'other') 37
+('S3', '3', 'pinguecula') 69
+('S3', '3', 'pterygium') 33
+('S3', '4', 'other') 65
+('S3', '4', 'pinguecula') 45
+('S3', '4', 'pterygium') 47
+('slid', '0', 'other') 415
+('slid', '0', 'pinguecula') 74
+('slid', '0', 'pterygium') 32
+('slid', '1', 'other') 413
+('slid', '1', 'pinguecula') 74
+('slid', '1', 'pterygium') 33
+('slid', '2', 'other') 421
+('slid', '2', 'pinguecula') 74
+('slid', '2', 'pterygium') 33
+('slid', '3', 'other') 420
+('slid', '3', 'pinguecula') 74
+('slid', '3', 'pterygium') 34
+('slid', '4', 'other') 415
+('slid', '4', 'pinguecula') 74
+('slid', '4', 'pterygium') 31

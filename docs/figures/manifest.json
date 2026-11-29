@@ -126,6 +126,83 @@
         "ml/v3/preds/stress_A.csv"
       ],
       "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "P1_architecture",
+      "file": "P1_architecture.png",
+      "title": "Eight stages from a photo to a referral decision, each with its own measured check",
+      "caption": "The pipeline with the measured check behind each stage.",
+      "sources": [
+        "docs/results/eye_gate_calibration.json",
+        "pterygium_image_models.json",
+        "q4_s4_report.json",
+        "limbus_eval.json",
+        "preds/testset120_validated.csv"
+      ],
+      "generated": "2026-11-29 10:02"
+    },
+    {
+      "id": "P2_deployment_modes",
+      "file": "P2_deployment_modes.png",
+      "title": "Three deployment modes: the AI only acts where it has been validated",
+      "caption": "Validated, assisted and shadow modes: who uses each, what the AI may do, and the evidence behind it.",
+      "sources": [
+        "q4_s4_report.json",
+        "phone_c3_thresholds.json",
+        "s4_indomain_cv.json",
+        "pterygium_image_models.json"
+      ],
+      "generated": "2026-11-29 10:02"
+    },
+    {
+      "id": "P3_limbusscan_gallery",
+      "file": "P3_limbusscan_gallery.png",
+      "title": "LimbusScan: where the growth crosses the limbus, how far, and at which clock position",
+      "caption": "LimbusScan overlays and unwrapped strips on held-out slit-lamp photos, with the tier the pipeline gave.",
+      "sources": [
+        "/api/demo/analyze on backend/app/demo_testset (held-out SLID)",
+        "limbus_eval.json"
+      ],
+      "generated": "2026-11-29 10:02"
+    },
+    {
+      "id": "P4_trust_gate_gallery",
+      "file": "P4_trust_gate_gallery.png",
+      "title": "It refuses what it cannot judge, and says why: refusals come with a reason the ASHA worker can act on",
+      "caption": "What the trust gate refuses and accepts, with the reason returned to the user.",
+      "sources": [
+        "/api/demo/analyze",
+        "eye_gate_calibration.json",
+        "stress_test_v3gate.json"
+      ],
+      "generated": "2026-11-29 10:02"
+    },
+    {
+      "id": "P5_data_flywheel",
+      "file": "P5_data_flywheel.png",
+      "title": "The data flywheel: ~270 local phone photos lifted accuracy from 0.87 to 0.96",
+      "caption": "How doctor-confirmed phone photos feed back into the model, with the measured value of local data.",
+      "sources": [
+        "s4_indomain_cv.json",
+        "q4_s4_report.json"
+      ],
+      "generated": "2026-11-29 10:02"
+    },
+    {
+      "id": "P6_key_numbers",
+      "file": "P6_key_numbers.png",
+      "title": "The numbers behind CareSync Eye",
+      "caption": "Key results on one slide.",
+      "sources": [
+        "pterygium_image_models.json",
+        "q4_s4_report.json",
+        "s4_indomain_cv.json",
+        "eye_gate_calibration.json",
+        "limbus_eval.json",
+        "camp_simulation.json",
+        "phone_pool_audit.json"
+      ],
+      "generated": "2026-11-29 10:02"
     }
   ],
   "pending": []

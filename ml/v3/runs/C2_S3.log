@@ -1,0 +1,40 @@
+device: cuda train sources: ['SLID', 'POOL'] n_train 3288
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_c2.py:109: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step(); tot += float(loss.detach())
+[C2 holdout_S3] ep 1/14 loss=2.744 val AUC per source={'SLID': 0.8376, 'POOL': 0.9362} (209s)
+[C2 holdout_S3] ep 2/14 loss=0.975 val AUC per source={'SLID': 0.8933, 'POOL': 0.9645} (114s)
+[C2 holdout_S3] ep 3/14 loss=0.609 val AUC per source={'SLID': 0.881, 'POOL': 0.9698} (134s)
+[C2 holdout_S3] ep 4/14 loss=0.500 val AUC per source={'SLID': 0.9428, 'POOL': 0.9699} (134s)
+[C2 holdout_S3] ep 5/14 loss=0.400 val AUC per source={'SLID': 0.9079, 'POOL': 0.9852} (114s)
+[C2 holdout_S3] ep 6/14 loss=0.397 val AUC per source={'SLID': 0.934, 'POOL': 0.9915} (91s)
+[C2 holdout_S3] ep 7/14 loss=0.349 val AUC per source={'SLID': 0.9486, 'POOL': 0.9953} (99s)
+[C2 holdout_S3] ep 8/14 loss=0.312 val AUC per source={'SLID': 0.9488, 'POOL': 0.9909} (93s)
+[C2 holdout_S3] ep 9/14 loss=0.296 val AUC per source={'SLID': 0.9233, 'POOL': 0.9947} (86s)
+[C2 holdout_S3] ep 10/14 loss=0.283 val AUC per source={'SLID': 0.9322, 'POOL': 0.9954} (91s)
+[C2 holdout_S3] ep 11/14 loss=0.265 val AUC per source={'SLID': 0.9494, 'POOL': 0.996} (93s)
+[C2 holdout_S3] ep 12/14 loss=0.269 val AUC per source={'SLID': 0.9575, 'POOL': 0.9958} (94s)
+[C2 holdout_S3] ep 13/14 loss=0.263 val AUC per source={'SLID': 0.9574, 'POOL': 0.9951} (91s)
+[C2 holdout_S3] ep 14/14 loss=0.263 val AUC per source={'SLID': 0.9553, 'POOL': 0.9942} (95s)
+exported classifier.onnx (30.8 MB), max |torch-onnx| = 1.39e+00
+{
+ "holdout": "S3",
+ "train_sources": [
+  "SLID",
+  "POOL"
+ ],
+ "best_worst_source_val_auc": 0.9575,
+ "test": {
+  "S3": {
+   "n": 814,
+   "n_pos": 220,
+   "auc_ci95": [
+    0.9389,
+    0.921,
+    0.955
+   ],
+   "stats_only_probe_auc": 0.9405
+  }
+ }
+}
+[C2 holdout_S3] DONE

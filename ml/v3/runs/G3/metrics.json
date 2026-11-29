@@ -1,0 +1,153 @@
+{
+  "slid_test_iou": {
+    "cornea": 0.9089,
+    "pterygium": 0.7313,
+    "pupil": 0.8996
+  },
+  "heldout_lesion_iou": {
+    "S2": 0.7652,
+    "S3": 0.7008
+  },
+  "grading": {
+    "n": 25,
+    "reference": "SLID anatomy + SAM pseudo-mask (approximate reference)",
+    "exact_grade_agreement": 0.52,
+    "within_one_grade": 0.96,
+    "encroachment_mae_mm": 0.683,
+    "refer_threshold_agreement": 0.76
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 1.5695,
+      "slid_val_iou": [
+        0.9213,
+        0.8457,
+        0.0973,
+        0.8185
+      ],
+      "ext_val_lesion_iou": 0.6602
+    },
+    {
+      "epoch": 2,
+      "loss": 0.6489,
+      "slid_val_iou": [
+        0.9545,
+        0.8936,
+        0.3462,
+        0.8705
+      ],
+      "ext_val_lesion_iou": 0.6942
+    },
+    {
+      "epoch": 3,
+      "loss": 0.4806,
+      "slid_val_iou": [
+        0.961,
+        0.8941,
+        0.4706,
+        0.8561
+      ],
+      "ext_val_lesion_iou": 0.7068
+    },
+    {
+      "epoch": 4,
+      "loss": 0.427,
+      "slid_val_iou": [
+        0.9638,
+        0.9027,
+        0.5603,
+        0.8655
+      ],
+      "ext_val_lesion_iou": 0.7337
+    },
+    {
+      "epoch": 5,
+      "loss": 0.3965,
+      "slid_val_iou": [
+        0.9613,
+        0.9048,
+        0.3986,
+        0.8837
+      ],
+      "ext_val_lesion_iou": 0.7483
+    },
+    {
+      "epoch": 6,
+      "loss": 0.3219,
+      "slid_val_iou": [
+        0.9652,
+        0.9096,
+        0.5562,
+        0.8802
+      ],
+      "ext_val_lesion_iou": 0.7716
+    },
+    {
+      "epoch": 7,
+      "loss": 0.2724,
+      "slid_val_iou": [
+        0.9668,
+        0.9128,
+        0.7005,
+        0.8876
+      ],
+      "ext_val_lesion_iou": 0.7638
+    },
+    {
+      "epoch": 8,
+      "loss": 0.2473,
+      "slid_val_iou": [
+        0.9668,
+        0.9117,
+        0.6091,
+        0.8772
+      ],
+      "ext_val_lesion_iou": 0.783
+    },
+    {
+      "epoch": 9,
+      "loss": 0.235,
+      "slid_val_iou": [
+        0.9673,
+        0.9132,
+        0.6398,
+        0.8796
+      ],
+      "ext_val_lesion_iou": 0.7814
+    },
+    {
+      "epoch": 10,
+      "loss": 0.2093,
+      "slid_val_iou": [
+        0.9663,
+        0.9128,
+        0.5837,
+        0.8804
+      ],
+      "ext_val_lesion_iou": 0.7815
+    },
+    {
+      "epoch": 11,
+      "loss": 0.1995,
+      "slid_val_iou": [
+        0.9674,
+        0.9147,
+        0.6023,
+        0.884
+      ],
+      "ext_val_lesion_iou": 0.7834
+    },
+    {
+      "epoch": 12,
+      "loss": 0.2021,
+      "slid_val_iou": [
+        0.9672,
+        0.9143,
+        0.6066,
+        0.8833
+      ],
+      "ext_val_lesion_iou": 0.7834
+    }
+  ]
+}

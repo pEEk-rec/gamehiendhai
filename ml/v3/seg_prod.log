@@ -1,0 +1,33 @@
+{
+  "model": "prod",
+  "seg": "backend/app/ml_models/pterygium_segmenter.onnx",
+  "heldout_lesion_S2": {
+    "n": 74,
+    "iou_pooled": 0.3484,
+    "iou_mean_per_image": 0.3278
+  },
+  "heldout_lesion_S3": {
+    "n": 55,
+    "iou_pooled": 0.0765,
+    "iou_mean_per_image": 0.0349
+  },
+  "heldout_lesion_all": {
+    "n": 129,
+    "iou_pooled": 0.2989
+  },
+  "slid_test_iou": {
+    "cornea": 0.9177,
+    "lesion": 0.6862,
+    "pupil": 0.9084
+  },
+  "false_lesions_slid_test_non_pterygium": {
+    "n": 489,
+    "pct_with_lesion_ge_60px": 0.4,
+    "median_lesion_px": 0
+  },
+  "false_lesions_s3_heldout_non_pterygium": {
+    "n": 119,
+    "pct_with_lesion_ge_60px": 0.8,
+    "median_lesion_px": 0
+  }
+}

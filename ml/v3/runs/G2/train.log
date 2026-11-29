@@ -1,0 +1,50 @@
+device: cuda
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_g2.py:105: UserWarning: Detected call of `lr_scheduler.step()` before `optimizer.step()`. In PyTorch 1.1.0 and later, you should call them in the opposite order: `optimizer.step()` before `lr_scheduler.step()`.  Failure to do this will result in PyTorch skipping the first value of the learning rate schedule. See more details at https://pytorch.org/docs/stable/optim.html#how-to-adjust-learning-rate
+  opt.zero_grad(set_to_none=True); scaler.scale(loss).backward(); scaler.step(opt); scaler.update(); sched.step()
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\v3\train_g2.py:106: UserWarning: Converting a tensor with requires_grad=True to a scalar may lead to unexpected behavior.
+Consider using tensor.detach() first. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\autograd\generated\python_variable_methods.cpp:837.)
+  tot += float(loss)
+[G2] ep 1/25 loss=3.262 val AUC per source={'S3': 0.8718, 'slid': 0.5252} (224s)
+[G2] ep 2/25 loss=1.994 val AUC per source={'S3': 0.9041, 'slid': 0.6721} (95s)
+[G2] ep 3/25 loss=1.236 val AUC per source={'S3': 0.9858, 'slid': 0.8015} (85s)
+[G2] ep 4/25 loss=0.951 val AUC per source={'S3': 0.9659, 'slid': 0.7939} (88s)
+[G2] ep 5/25 loss=0.833 val AUC per source={'S3': 0.9774, 'slid': 0.8504} (87s)
+[G2] ep 6/25 loss=0.743 val AUC per source={'S3': 0.9879, 'slid': 0.8817} (87s)
+[G2] ep 7/25 loss=0.726 val AUC per source={'S3': 0.9782, 'slid': 0.8939} (86s)
+[G2] ep 8/25 loss=0.660 val AUC per source={'S3': 0.9875, 'slid': 0.9031} (85s)
+[G2] ep 9/25 loss=0.628 val AUC per source={'S3': 0.9873, 'slid': 0.8792} (84s)
+[G2] ep 10/25 loss=0.642 val AUC per source={'S3': 0.9763, 'slid': 0.8897} (85s)
+[G2] ep 11/25 loss=0.550 val AUC per source={'S3': 0.9788, 'slid': 0.9175} (85s)
+[G2] ep 12/25 loss=0.515 val AUC per source={'S3': 0.9801, 'slid': 0.8828} (85s)
+[G2] ep 13/25 loss=0.500 val AUC per source={'S3': 0.9837, 'slid': 0.8871} (85s)
+[G2] ep 14/25 loss=0.499 val AUC per source={'S3': 0.9816, 'slid': 0.8976} (85s)
+[G2] ep 15/25 loss=0.481 val AUC per source={'S3': 0.9835, 'slid': 0.9022} (86s)
+[G2] ep 16/25 loss=0.471 val AUC per source={'S3': 0.9765, 'slid': 0.9097} (89s)
+[G2] ep 17/25 loss=0.432 val AUC per source={'S3': 0.9793, 'slid': 0.9085} (86s)
+[G2] ep 18/25 loss=0.436 val AUC per source={'S3': 0.9816, 'slid': 0.9102} (86s)
+[G2] ep 19/25 loss=0.447 val AUC per source={'S3': 0.9816, 'slid': 0.8993} (86s)
+[G2] ep 20/25 loss=0.435 val AUC per source={'S3': 0.9835, 'slid': 0.9039} (85s)
+[G2] ep 21/25 loss=0.433 val AUC per source={'S3': 0.9846, 'slid': 0.9065} (85s)
+[G2] ep 22/25 loss=0.434 val AUC per source={'S3': 0.9799, 'slid': 0.9126} (85s)
+[G2] ep 23/25 loss=0.450 val AUC per source={'S3': 0.9824, 'slid': 0.9092} (85s)
+[G2] ep 24/25 loss=0.420 val AUC per source={'S3': 0.9843, 'slid': 0.9044} (85s)
+[G2] ep 25/25 loss=0.425 val AUC per source={'S3': 0.9816, 'slid': 0.906} (90s)
+exported classifier.onnx (30.8 MB), max |torch-onnx| = 1.15e-03
+{
+  "selection": "best epoch by worst-source val AUC",
+  "best_worst_source_val_auc": 0.9175,
+  "test_per_source": {
+    "S3": {
+      "n": 174,
+      "n_pos": 55,
+      "auc": 0.9859
+    },
+    "slid": {
+      "n": 521,
+      "n_pos": 32,
+      "auc": 0.9594
+    }
+  }
+}
+[G2] DONE
