@@ -1,0 +1,279 @@
+{
+  "blur": [
+    {
+      "level": 0,
+      "auc_all": 0.9815,
+      "pct_flagged_by_gate": 1.6,
+      "auc_retained": 0.9817,
+      "n_retained": 179,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 1,
+      "auc_all": 0.9829,
+      "pct_flagged_by_gate": 35.7,
+      "auc_retained": 0.9755,
+      "n_retained": 117,
+      "pos_retained": 23,
+      "sens_at_review_retained": 0.957
+    },
+    {
+      "level": 2,
+      "auc_all": 0.9827,
+      "pct_flagged_by_gate": 100.0,
+      "auc_retained": null,
+      "n_retained": 0,
+      "pos_retained": 0,
+      "sens_at_review_retained": null
+    },
+    {
+      "level": 3,
+      "auc_all": 0.9681,
+      "pct_flagged_by_gate": 100.0,
+      "auc_retained": null,
+      "n_retained": 0,
+      "pos_retained": 0,
+      "sens_at_review_retained": null
+    },
+    {
+      "level": 4,
+      "auc_all": 0.8438,
+      "pct_flagged_by_gate": 100.0,
+      "auc_retained": null,
+      "n_retained": 0,
+      "pos_retained": 0,
+      "sens_at_review_retained": null
+    }
+  ],
+  "low_light": [
+    {
+      "level": 0,
+      "auc_all": 0.9835,
+      "pct_flagged_by_gate": 3.8,
+      "auc_retained": 0.9836,
+      "n_retained": 175,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 1,
+      "auc_all": 0.9921,
+      "pct_flagged_by_gate": 33.5,
+      "auc_retained": 0.9917,
+      "n_retained": 121,
+      "pos_retained": 25,
+      "sens_at_review_retained": 1.0
+    },
+    {
+      "level": 2,
+      "auc_all": 0.9929,
+      "pct_flagged_by_gate": 86.3,
+      "auc_retained": 1.0,
+      "n_retained": 25,
+      "pos_retained": 5,
+      "sens_at_review_retained": 1.0
+    },
+    {
+      "level": 3,
+      "auc_all": 0.9915,
+      "pct_flagged_by_gate": 100.0,
+      "auc_retained": null,
+      "n_retained": 0,
+      "pos_retained": 0,
+      "sens_at_review_retained": null
+    },
+    {
+      "level": 4,
+      "auc_all": 0.9752,
+      "pct_flagged_by_gate": 100.0,
+      "auc_retained": null,
+      "n_retained": 0,
+      "pos_retained": 0,
+      "sens_at_review_retained": null
+    }
+  ],
+  "jpeg": [
+    {
+      "level": 0,
+      "auc_all": 0.9815,
+      "pct_flagged_by_gate": 1.6,
+      "auc_retained": 0.9817,
+      "n_retained": 179,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 1,
+      "auc_all": 0.9802,
+      "pct_flagged_by_gate": 0.5,
+      "auc_retained": 0.9805,
+      "n_retained": 181,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 2,
+      "auc_all": 0.9925,
+      "pct_flagged_by_gate": 0.5,
+      "auc_retained": 0.9927,
+      "n_retained": 181,
+      "pos_retained": 32,
+      "sens_at_review_retained": 1.0
+    },
+    {
+      "level": 3,
+      "auc_all": 0.9904,
+      "pct_flagged_by_gate": 2.2,
+      "auc_retained": 0.9917,
+      "n_retained": 178,
+      "pos_retained": 32,
+      "sens_at_review_retained": 1.0
+    },
+    {
+      "level": 4,
+      "auc_all": 0.975,
+      "pct_flagged_by_gate": 2.2,
+      "auc_retained": 0.975,
+      "n_retained": 178,
+      "pos_retained": 30,
+      "sens_at_review_retained": 1.0
+    }
+  ],
+  "glare": [
+    {
+      "level": 0,
+      "auc_all": 0.9815,
+      "pct_flagged_by_gate": 1.6,
+      "auc_retained": 0.9817,
+      "n_retained": 179,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 1,
+      "auc_all": 0.9785,
+      "pct_flagged_by_gate": 5.5,
+      "auc_retained": 0.979,
+      "n_retained": 172,
+      "pos_retained": 31,
+      "sens_at_review_retained": 0.968
+    },
+    {
+      "level": 2,
+      "auc_all": 0.9844,
+      "pct_flagged_by_gate": 4.9,
+      "auc_retained": 0.9858,
+      "n_retained": 173,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 3,
+      "auc_all": 0.9733,
+      "pct_flagged_by_gate": 4.9,
+      "auc_retained": 0.9754,
+      "n_retained": 173,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 4,
+      "auc_all": 0.965,
+      "pct_flagged_by_gate": 6.0,
+      "auc_retained": 0.9653,
+      "n_retained": 171,
+      "pos_retained": 29,
+      "sens_at_review_retained": 0.966
+    }
+  ],
+  "small_eye_in_frame": [
+    {
+      "level": 0,
+      "auc_all": 0.9815,
+      "pct_flagged_by_gate": 1.6,
+      "auc_retained": 0.9817,
+      "n_retained": 179,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 1,
+      "auc_all": 0.9829,
+      "pct_flagged_by_gate": 1.6,
+      "auc_retained": 0.9832,
+      "n_retained": 179,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.969
+    },
+    {
+      "level": 2,
+      "auc_all": 0.9292,
+      "pct_flagged_by_gate": 2.7,
+      "auc_retained": 0.9315,
+      "n_retained": 177,
+      "pos_retained": 31,
+      "sens_at_review_retained": 0.935
+    },
+    {
+      "level": 3,
+      "auc_all": 0.7329,
+      "pct_flagged_by_gate": 1.1,
+      "auc_retained": 0.7274,
+      "n_retained": 180,
+      "pos_retained": 31,
+      "sens_at_review_retained": 0.774
+    },
+    {
+      "level": 4,
+      "auc_all": 0.55,
+      "pct_flagged_by_gate": 0.0,
+      "auc_retained": 0.55,
+      "n_retained": 182,
+      "pos_retained": 32,
+      "sens_at_review_retained": 0.375
+    }
+  ],
+  "_meta": {
+    "n": 182,
+    "n_pos": 32,
+    "gate": "quality (blur<4 validated threshold, exposure, resolution) or energy > provisional threshold; segmenter checks not included",
+    "levels": {
+      "blur_sigma_px": [
+        0,
+        1,
+        2,
+        4,
+        8
+      ],
+      "low_light_factor": [
+        1.0,
+        0.6,
+        0.4,
+        0.25,
+        0.15
+      ],
+      "jpeg_quality": [
+        100,
+        50,
+        25,
+        12,
+        6
+      ],
+      "glare_radius_frac": [
+        0,
+        0.08,
+        0.15,
+        0.25,
+        0.35
+      ],
+      "eye_scale": [
+        1.0,
+        0.8,
+        0.6,
+        0.45,
+        0.3
+      ]
+    }
+  }
+}

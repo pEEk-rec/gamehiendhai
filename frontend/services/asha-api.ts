@@ -199,6 +199,9 @@ export type PatientScreening = {
   recommendation: string;
   referral_status: Referral["status"] | null;
   referred_to: string | null;
+  /** Small JPEG data URIs for the growth timeline. */
+  thumb?: string | null;
+  overlay_thumb?: string | null;
 };
 
 export type PatientDetail = Patient & {

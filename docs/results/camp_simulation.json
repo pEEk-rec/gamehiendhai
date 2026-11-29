@@ -1,0 +1,140 @@
+{
+  "counts": {
+    "pterygium": {
+      "refer": 24,
+      "doctor_review": 5,
+      "monitor": 2,
+      "routine": 1
+    },
+    "not_pterygium": {
+      "retake": 3,
+      "routine": 85
+    }
+  },
+  "rates_95ci": {
+    "refer_given_pterygium": [
+      0.75,
+      0.5789,
+      0.8675
+    ],
+    "review_given_pterygium": [
+      0.1562,
+      0.0686,
+      0.3175
+    ],
+    "any_flag_given_pterygium": [
+      0.9688,
+      0.8426,
+      0.9945
+    ],
+    "retake_given_pterygium": [
+      0.0,
+      0.0,
+      0.1072
+    ],
+    "false_refer_given_not": [
+      0.0,
+      0.0,
+      0.0418
+    ],
+    "false_review_given_not": [
+      0.0,
+      0.0,
+      0.0418
+    ],
+    "retake_given_not": [
+      0.0341,
+      0.0117,
+      0.0955
+    ]
+  },
+  "camps": {
+    "rural adults 40+ (13.2%)": {
+      "expected_pterygium_cases": 132.0,
+      "referred_to_hospital": [
+        99.0,
+        76.4,
+        114.5
+      ],
+      "sent_to_remote_doctor_review": [
+        20.6,
+        9.1,
+        41.9
+      ],
+      "flagged_in_any_tier": [
+        127.9,
+        111.2,
+        131.3
+      ],
+      "missed_by_AI_(point,low,high)": [
+        4.1,
+        0.7,
+        20.8
+      ],
+      "false_hospital_referrals": [
+        0.0,
+        0.0,
+        36.3
+      ],
+      "photos_to_retake": [
+        29.6,
+        10.1,
+        97.0
+      ],
+      "refer_tier_PPV_worst_case": 0.732,
+      "baseline_refer_everyone": {
+        "hospital_referrals": 1000,
+        "PPV": 0.132
+      },
+      "baseline_no_screening": {
+        "missed": 132.0
+      }
+    },
+    "coastal (20.3%)": {
+      "expected_pterygium_cases": 203.0,
+      "referred_to_hospital": [
+        152.2,
+        117.5,
+        176.1
+      ],
+      "sent_to_remote_doctor_review": [
+        31.7,
+        13.9,
+        64.5
+      ],
+      "flagged_in_any_tier": [
+        196.7,
+        171.0,
+        201.9
+      ],
+      "missed_by_AI_(point,low,high)": [
+        6.3,
+        1.1,
+        32.0
+      ],
+      "false_hospital_referrals": [
+        0.0,
+        0.0,
+        33.3
+      ],
+      "photos_to_retake": [
+        27.2,
+        9.3,
+        97.9
+      ],
+      "refer_tier_PPV_worst_case": 0.82,
+      "baseline_refer_everyone": {
+        "hospital_referrals": 1000,
+        "PPV": 0.203
+      },
+      "baseline_no_screening": {
+        "missed": 203.0
+      }
+    }
+  },
+  "phone_shadow_workload": {
+    "0%": 1000,
+    "10%": 900,
+    "25%": 750
+  }
+}

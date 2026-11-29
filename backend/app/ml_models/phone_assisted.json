@@ -1,0 +1,36 @@
+{
+  "detector": "C3 = YOLO r2 pterygium-box confidence (eye_detector_640.onnx)",
+  "thresholds": {
+    "review": 0.0898,
+    "refer": 0.3009
+  },
+  "validation": {
+    "external_set": "S4 (BR-Pterygium, Brazil, half-face phone photos), opened once per docs/results/q4_preregistration.json",
+    "auc": 0.848,
+    "auc_ci95": [
+      0.805,
+      0.888
+    ],
+    "s4_at_review": {
+      "t": 0.0898,
+      "sens": 0.688,
+      "spec": 0.92,
+      "ppv": 0.856,
+      "tp": 95,
+      "fn": 43,
+      "fp": 16,
+      "tn": 184
+    },
+    "s4_at_refer": {
+      "t": 0.3009,
+      "sens": 0.551,
+      "spec": 0.96,
+      "ppv": 0.905,
+      "tp": 76,
+      "fn": 62,
+      "fp": 8,
+      "tn": 192
+    }
+  },
+  "notice": "AI-assisted result for phone photos (validated on an external phone set, AUC 0.85, 95% CI 0.81-0.89). A doctor confirms every referral."
+}

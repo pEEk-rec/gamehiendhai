@@ -1,0 +1,32 @@
+{
+  "shortcut_probe": {
+    "auc_image_statistics_only": 0.6428,
+    "n_features": 29,
+    "reading": "chance = 0.5; a high value would mean photos differ by acquisition cues, not lesion"
+  },
+  "lesion_masked": {
+    "n": 25,
+    "mean_p_original": 0.814,
+    "mean_p_lesion_removed": 0.2991,
+    "mean_p_control_region_removed": 0.7415,
+    "frac_still_positive_at_0.5_original": 0.92,
+    "frac_still_positive_at_0.5_lesion_removed": 0.28,
+    "frac_still_positive_at_0.5_control_removed": 0.84,
+    "reading": "if the score collapses only when the lesion is removed (not the control), the model is looking at the lesion"
+  },
+  "auc_by_lesion_size": {
+    "small": {
+      "n_pos": 8,
+      "auc": 0.9274
+    },
+    "medium": {
+      "n_pos": 9,
+      "auc": 0.9977
+    },
+    "large": {
+      "n_pos": 8,
+      "auc": 0.9982
+    }
+  },
+  "auc_all_fold0_for_reference": 0.9804
+}

@@ -1,0 +1,132 @@
+{
+  "generated": "2026-11-29 09:52",
+  "figures": [
+    {
+      "id": "H1_data_map",
+      "file": "H1_data_map.png",
+      "title": "6 sources, every image audited before it is used",
+      "caption": "Sources, the audit each one went through, and the role each one plays (train, sealed test, external judge, risk model).",
+      "sources": [
+        "ml/data/external/clean_index.csv",
+        "ml/data/v2/index.csv",
+        "backend/app/ml_models/pterygium_risk_model.json (n_train)",
+        "docs/results/phone_pool_audit.json (if present)"
+      ],
+      "generated": "2026-11-29 09:51"
+    },
+    {
+      "id": "H2_audit_waterfall",
+      "file": "H2_audit_waterfall.png",
+      "title": "78% of the 24,057 public images we downloaded did not survive the audit: copies, duplicates, overlaps, no label",
+      "caption": "What the audit removed from each public source. Copies are grouped with their original so they cannot leak across train and test.",
+      "sources": [
+        "ml/data/external/clean_index.csv",
+        "docs/results/external_audit.md"
+      ],
+      "generated": "2026-11-29 09:51"
+    },
+    {
+      "id": "H3_roc_internal_vs_external",
+      "file": "H3_roc_internal_vs_external.png",
+      "title": "0.98 on slit-lamp photos, near chance on a new phone-style set",
+      "caption": "ROC curves for the production model on slit-lamp (internal), phone-style (S3) and the sealed Brazilian set (S4), plus the G2 retrain.",
+      "sources": [
+        "ml/v3/preds/calibration_slid_A.csv",
+        "ml/v3/preds/eval_A.csv",
+        "ml/v3/preds/eval_G2.csv"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H4_shortcut_audit",
+      "file": "H4_shortcut_audit.png",
+      "title": "Photo statistics alone predict pterygium on S3 (AUC 0.94), far less on SLID (0.74): we test for shortcuts",
+      "caption": "Stats-only probe vs model AUC per source, and the lesion-removal test: the model's score depends on the lesion, but S3's classes differ by photo style.",
+      "sources": [
+        "docs/results/probe_sources.json",
+        "docs/results/sanity_suite.json",
+        "ml/v3/preds/eval_A.csv",
+        "ml/v3/preds/eval_G2.csv",
+        "ml/v3/preds/calibration_slid_A.csv"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H5_loso_heatmap",
+      "file": "H5_loso_heatmap.png",
+      "title": "On sources it never saw, C2 does not beat photo statistics: SLID 0.74 vs 0.74; S3 0.94 vs 0.94",
+      "caption": "Leave-one-source-out AUC of C2 per held-out source, against the photo-statistics baseline on the same source.",
+      "sources": [
+        "docs/results/c2_holdout_SLID.json",
+        "docs/results/c2_holdout_S3.json"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H6_decision_chart",
+      "file": "H6_decision_chart.png",
+      "title": "Two thresholds, two actions: review at 0.04 catches 97% of pterygia; refer at 0.30 is 86% precise",
+      "caption": "Sensitivity, specificity and precision against the calibrated threshold, with the review and refer lines, plus a reliability plot.",
+      "sources": [
+        "ml/v3/preds/calibration_slid_A.csv",
+        "backend/app/ml_models/calibration.json"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H7_measurement_prod",
+      "file": "H7_measurement_prod.png",
+      "title": "Lesion size agrees with the reference to within -1.8 to +1.0 mm (n=25, approximate reference)",
+      "caption": "Bland-Altman agreement of the measured lesion size (mm) and the grade confusion, against an approximate reference.",
+      "sources": [
+        "ml/v3/preds/measure_prod.csv"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H8_camp_funnel",
+      "file": "H8_camp_funnel.png",
+      "title": "In a camp of 1,000 adults at 13% prevalence, the slit-lamp path refers ~99 real cases and misses ~4",
+      "caption": "What the validated path means in a village camp, and what shadow mode means for doctor workload on the phone path.",
+      "sources": [
+        "docs/results/camp_simulation.json"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H9_s4_finalists",
+      "file": "H9_s4_finalists.png",
+      "title": "Sealed Brazilian phone set: the pre-registered candidate (C3) scores 0.85, so the phone path is promoted; with local photos (in-domain CV) 0.96",
+      "caption": "S4 AUC of every finalist with the pre-registered candidate highlighted, the promotion line and the photo-statistics baseline; plus the in-domain fine-tuning estimate.",
+      "sources": [
+        "docs/results/q4_s4_report.json",
+        "docs/results/q4_preregistration.json",
+        "docs/results/s4_indomain_cv.json"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "H10_limbus_accuracy",
+      "file": "H10_limbus_accuracy.png",
+      "title": "LimbusScan's robust limbus fit halves the measurement error against expert outlines (0.42 -> 0.21 mm)",
+      "caption": "Limbus centre and radius error against expert annotation, current vs robust fit, and the resulting lesion-depth error.",
+      "sources": [
+        "docs/results/limbus_eval.json"
+      ],
+      "generated": "2026-11-29 09:52"
+    },
+    {
+      "id": "S1_stress_test",
+      "file": "S1_stress_test.png",
+      "title": "Robust to blur, low light, JPEG and glare (AUC >= 0.97); when the eye is too small (AUC 0.73 at 45% scale) the new eye-size check refuses 100% of those photos (before: 1%)",
+      "caption": "AUC against corruption severity and the share of photos the gate sends to retake, before and after adding the eye-size check.",
+      "sources": [
+        "docs/results/stress_test.json",
+        "docs/results/stress_test_v3gate.json",
+        "ml/v3/preds/stress_A.csv"
+      ],
+      "generated": "2026-11-29 09:52"
+    }
+  ],
+  "pending": []
+}

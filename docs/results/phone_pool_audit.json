@@ -1,0 +1,100 @@
+{
+  "total_files": 20765,
+  "total_kept": 3681,
+  "sets": {
+    "allwithouttest": {
+      "files": 3305,
+      "groups": 1176,
+      "kept": 98,
+      "kept_by_label": {
+        "other": 70,
+        "pterygium": 21,
+        "normal": 7
+      },
+      "kept_other_by_sub": {
+        "cataract": 31,
+        "conjunctivitis": 17,
+        "stye": 22
+      },
+      "dropped_reasons": {
+        "overlaps S3 (other source)": 615,
+        "duplicate of a photo in another pool set": 2276,
+        "augmented copy (kept the cleanest member)": 316
+      },
+      "overlap_detail": {
+        "overlaps S3 (other source)": 615
+      },
+      "median_size": [
+        640,
+        640
+      ]
+    },
+    "eyedisease": {
+      "files": 792,
+      "groups": 792,
+      "kept": 109,
+      "kept_by_label": {
+        "other": 37,
+        "normal": 72
+      },
+      "kept_other_by_sub": {
+        "stye": 33,
+        "cataract": 4
+      },
+      "dropped_reasons": {
+        "overlaps S3 (other source)": 218,
+        "duplicate of a photo in another pool set": 465
+      },
+      "overlap_detail": {
+        "overlaps S3 (other source)": 218
+      },
+      "median_size": [
+        640,
+        640
+      ]
+    },
+    "mongta": {
+      "files": 16668,
+      "groups": 4384,
+      "kept": 3474,
+      "kept_by_label": {
+        "normal": 665,
+        "other": 2772,
+        "pterygium": 37
+      },
+      "kept_other_by_sub": {
+        "stye": 420,
+        "conjunctivitis": 306,
+        "cataract": 2040,
+        "cataract+normal": 2,
+        "normal+stye": 3,
+        "conjunctivitis+normal": 1
+      },
+      "dropped_reasons": {
+        "augmented copy (kept the cleanest member)": 9200,
+        "overlaps S3 (other source)": 2559,
+        "no annotation (true label unknown)": 269,
+        "near-duplicate group (kept one)": 1166
+      },
+      "overlap_detail": {
+        "overlaps S3 (other source)": 2559
+      },
+      "median_size": [
+        640,
+        640
+      ]
+    }
+  },
+  "provenance_screen": {
+    "flagged": 102,
+    "kept_after_check_pterygium": 4,
+    "excluded": 98,
+    "excluded_by_source_label": {
+      "S3/other": 8,
+      "S3/pinguecula": 1,
+      "POOL/other": 69,
+      "POOL/normal": 20
+    }
+  },
+  "limitation": "No pinguecula in the phone pool: kyudi/eye-condision page shows 0 images (limitation, not a to-do)."
+}

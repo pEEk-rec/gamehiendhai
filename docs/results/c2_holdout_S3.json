@@ -1,0 +1,135 @@
+{
+  "holdout": "S3",
+  "train_sources": [
+    "SLID",
+    "POOL"
+  ],
+  "best_worst_source_val_auc": 0.9575,
+  "test": {
+    "S3": {
+      "n": 814,
+      "n_pos": 220,
+      "auc_ci95": [
+        0.9391,
+        0.921,
+        0.955
+      ],
+      "stats_only_probe_auc": 0.9405
+    }
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "loss": 2.7441,
+      "val_auc": {
+        "SLID": 0.8376,
+        "POOL": 0.9362
+      }
+    },
+    {
+      "epoch": 2,
+      "loss": 0.9747,
+      "val_auc": {
+        "SLID": 0.8933,
+        "POOL": 0.9645
+      }
+    },
+    {
+      "epoch": 3,
+      "loss": 0.609,
+      "val_auc": {
+        "SLID": 0.881,
+        "POOL": 0.9698
+      }
+    },
+    {
+      "epoch": 4,
+      "loss": 0.4996,
+      "val_auc": {
+        "SLID": 0.9428,
+        "POOL": 0.9699
+      }
+    },
+    {
+      "epoch": 5,
+      "loss": 0.4001,
+      "val_auc": {
+        "SLID": 0.9079,
+        "POOL": 0.9852
+      }
+    },
+    {
+      "epoch": 6,
+      "loss": 0.397,
+      "val_auc": {
+        "SLID": 0.934,
+        "POOL": 0.9915
+      }
+    },
+    {
+      "epoch": 7,
+      "loss": 0.3486,
+      "val_auc": {
+        "SLID": 0.9486,
+        "POOL": 0.9953
+      }
+    },
+    {
+      "epoch": 8,
+      "loss": 0.3118,
+      "val_auc": {
+        "SLID": 0.9488,
+        "POOL": 0.9909
+      }
+    },
+    {
+      "epoch": 9,
+      "loss": 0.2959,
+      "val_auc": {
+        "SLID": 0.9233,
+        "POOL": 0.9947
+      }
+    },
+    {
+      "epoch": 10,
+      "loss": 0.2826,
+      "val_auc": {
+        "SLID": 0.9322,
+        "POOL": 0.9954
+      }
+    },
+    {
+      "epoch": 11,
+      "loss": 0.2648,
+      "val_auc": {
+        "SLID": 0.9494,
+        "POOL": 0.996
+      }
+    },
+    {
+      "epoch": 12,
+      "loss": 0.2694,
+      "val_auc": {
+        "SLID": 0.9575,
+        "POOL": 0.9958
+      }
+    },
+    {
+      "epoch": 13,
+      "loss": 0.2628,
+      "val_auc": {
+        "SLID": 0.9574,
+        "POOL": 0.9951
+      }
+    },
+    {
+      "epoch": 14,
+      "loss": 0.2626,
+      "val_auc": {
+        "SLID": 0.9553,
+        "POOL": 0.9942
+      }
+    }
+  ],
+  "scored_from": "exported ONNX on CPU (eval_c2_onnx.py)"
+}

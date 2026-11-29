@@ -1,0 +1,22 @@
+{
+  "crops_vs_C2_training_crops": {
+    "n_query": 338,
+    "n_train": 6299,
+    "max_sim": 0.8833,
+    "p99_sim": 0.8731,
+    "median_sim": 0.8213,
+    "n_ge_0.95": 0,
+    "n_ge_0.90": 0,
+    "s4_to_s4_median_nearest_sim": 0.8931
+  },
+  "full_photos_vs_YOLO_r2_train_val": {
+    "n_query": 338,
+    "n_train": 4490,
+    "max_sim": 0.8901,
+    "p99_sim": 0.8823,
+    "median_sim": 0.8236,
+    "n_ge_0.95": 0,
+    "n_ge_0.90": 0,
+    "s4_to_s4_median_nearest_sim": 0.9187
+  }
+}

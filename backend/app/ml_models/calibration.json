@@ -1,0 +1,70 @@
+{
+  "provisional": true,
+  "model": "pterygium_classifier.onnx (production, v2)",
+  "temperature": 1.2641,
+  "val_prior": 0.0635,
+  "thresholds": {
+    "review": 0.04,
+    "refer": 0.3
+  },
+  "energy_threshold": -1.2692,
+  "energy_threshold_p95": -1.8506,
+  "ood_note": "energy = -logsumexp(raw logits); above energy_threshold (99th pct of SLID validation photos) = unlike the training photos",
+  "fitted_on": {
+    "split": "SLID fold 1 (the model's early-stopping fold)",
+    "n": 520,
+    "n_pterygium": 33,
+    "caveat": "slit-lamp photos only; the model chose its best epoch on this fold, so operating points are slightly optimistic"
+  },
+  "oof_at_review": {
+    "t": 0.04,
+    "sens": 0.9697,
+    "spec": 0.6756,
+    "ppv": 0.1684,
+    "tp": 32,
+    "fn": 1,
+    "fp": 158,
+    "tn": 329
+  },
+  "oof_at_refer": {
+    "t": 0.3,
+    "sens": 0.697,
+    "spec": 0.9897,
+    "ppv": 0.8214,
+    "tp": 23,
+    "fn": 10,
+    "fp": 5,
+    "tn": 482
+  },
+  "fold0_report_only": {
+    "auc": 0.9804,
+    "at_review": {
+      "t": 0.04,
+      "sens": 0.9688,
+      "spec": 0.6503,
+      "ppv": 0.1535,
+      "tp": 31,
+      "fn": 1,
+      "fp": 171,
+      "tn": 318
+    },
+    "at_refer": {
+      "t": 0.3,
+      "sens": 0.9688,
+      "spec": 0.9898,
+      "ppv": 0.8611,
+      "tp": 31,
+      "fn": 1,
+      "fp": 5,
+      "tn": 484
+    }
+  },
+  "compare_G1_fold1_model_not_used": {
+    "temperature": 1.3933,
+    "thresholds": {
+      "review": 0.02,
+      "refer": 0.26
+    },
+    "energy_threshold_p95": -1.7988
+  }
+}

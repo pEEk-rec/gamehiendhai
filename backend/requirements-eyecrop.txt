@@ -1,0 +1,2 @@
+# Optional: eye localisation for phone photos (backend runs without it: photos then pass through unchanged)
+mediapipe>=0.10

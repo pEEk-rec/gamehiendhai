@@ -1,0 +1,10 @@
+{
+  "eye_conf_threshold": 0.286,
+  "min_eye_width_frac": {
+    "validated": 0.6,
+    "assisted": 0.35,
+    "shadow": 0.35
+  },
+  "min_eye_width_note": "Per mode. validated (slit-lamp, model A): 0.60, from the stress test (AUC 0.93 at 60% eye scale, 0.73 at 45%); genuine slit-lamp photos measure >= 0.77 (min over 120 held-out photos), so none is refused. assisted / shadow (phone, C3): 0.35, inside the range C3 was validated on (S4 median eye width 0.41). Prompt: 'move closer'.",
+  "calibration": "docs/results/eye_gate_calibration.json"
+}

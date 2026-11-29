@@ -1,0 +1,16 @@
+{
+  "holdout": "SLID",
+  "test": {
+    "SLID": {
+      "n": 2617,
+      "n_pos": 163,
+      "auc_ci95": [
+        0.7392,
+        0.693,
+        0.781
+      ],
+      "stats_only_probe_auc": 0.7385
+    }
+  },
+  "scored_from": "exported ONNX on CPU (eval_c2_onnx.py)"
+}

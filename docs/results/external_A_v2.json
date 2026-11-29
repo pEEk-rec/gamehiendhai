@@ -1,0 +1,143 @@
+{
+  "model": "A_v2",
+  "files": [
+    "D:\\Academics\\7thSEM\\H\\datanyx\\gamehiendhai\\backend\\app\\ml_models\\pterygium_classifier.onnx"
+  ],
+  "temperature": 1.0,
+  "S4": {
+    "n": 338,
+    "n_pterygium": 138,
+    "mean_p_pterygium": 0.0944,
+    "auc": 0.487,
+    "auc_ci95": [
+      0.4231,
+      0.5548
+    ],
+    "operating_points": [
+      {
+        "t": 0.05,
+        "sens": 0.5,
+        "spec": 0.445,
+        "ppv": 0.3833,
+        "tp": 69,
+        "fn": 69,
+        "fp": 111,
+        "tn": 89
+      },
+      {
+        "t": 0.26,
+        "sens": 0.0942,
+        "spec": 0.925,
+        "ppv": 0.4643,
+        "tp": 13,
+        "fn": 125,
+        "fp": 15,
+        "tn": 185
+      },
+      {
+        "t": 0.5,
+        "sens": 0.0072,
+        "spec": 0.98,
+        "ppv": 0.2,
+        "tp": 1,
+        "fn": 137,
+        "fp": 4,
+        "tn": 196
+      }
+    ]
+  },
+  "S3": {
+    "n": 823,
+    "n_pterygium": 220,
+    "mean_p_pterygium": 0.0525,
+    "auc": 0.4452,
+    "auc_ci95": [
+      0.3998,
+      0.4894
+    ],
+    "operating_points": [
+      {
+        "t": 0.05,
+        "sens": 0.1773,
+        "spec": 0.7562,
+        "ppv": 0.2097,
+        "tp": 39,
+        "fn": 181,
+        "fp": 147,
+        "tn": 456
+      },
+      {
+        "t": 0.26,
+        "sens": 0.0455,
+        "spec": 0.9502,
+        "ppv": 0.25,
+        "tp": 10,
+        "fn": 210,
+        "fp": 30,
+        "tn": 573
+      },
+      {
+        "t": 0.5,
+        "sens": 0.0227,
+        "spec": 0.9851,
+        "ppv": 0.3571,
+        "tp": 5,
+        "fn": 215,
+        "fp": 9,
+        "tn": 594
+      }
+    ],
+    "auc_pterygium_vs_pinguecula": 0.3538,
+    "pinguecula_false_alarm_rate": [
+      {
+        "t": 0.05,
+        "rate": 0.3667
+      },
+      {
+        "t": 0.26,
+        "rate": 0.09
+      },
+      {
+        "t": 0.5,
+        "rate": 0.03
+      }
+    ]
+  },
+  "S2": {
+    "n": 426,
+    "n_pterygium": 426,
+    "mean_p_pterygium": 0.5814,
+    "operating_points": [
+      {
+        "t": 0.05,
+        "sens": 0.8357,
+        "spec": 0.0,
+        "ppv": 1.0,
+        "tp": 356,
+        "fn": 70,
+        "fp": 0,
+        "tn": 0
+      },
+      {
+        "t": 0.26,
+        "sens": 0.7183,
+        "spec": 0.0,
+        "ppv": 1.0,
+        "tp": 306,
+        "fn": 120,
+        "fp": 0,
+        "tn": 0
+      },
+      {
+        "t": 0.5,
+        "sens": 0.6174,
+        "spec": 0.0,
+        "ppv": 1.0,
+        "tp": 263,
+        "fn": 163,
+        "fp": 0,
+        "tn": 0
+      }
+    ]
+  }
+}

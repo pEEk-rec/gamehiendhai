@@ -1,0 +1,20 @@
+{
+  "real_eyes": {
+    "n": 1434,
+    "p1": 0.265,
+    "p2": 0.286,
+    "median": 0.889
+  },
+  "non_eyes": {
+    "n": 422,
+    "median": 0.001,
+    "p95": 0.027,
+    "max": 0.672
+  },
+  "eye_conf_threshold": 0.286,
+  "real_eye_kept_pct": 98.0,
+  "non_eye_accepted_pct": 0.7,
+  "sklearn_flower_and_temple_accepted": 0,
+  "min_eye_width_frac": 0.35,
+  "min_eye_width_note": "Eye box narrower than 35% of the photo -> 'move closer' (stress test: accuracy collapses when the eye is small; 15% of S4 photos fall below). PROVISIONAL."
+}
