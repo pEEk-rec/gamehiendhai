@@ -1,0 +1,40 @@
+device: cuda
+[G3] ep 1/12 loss=1.570 SLID IoU cornea=0.846 ptery=0.097 pupil=0.818 | S2/S3 val lesion IoU=0.660 (376s)
+[G3] ep 2/12 loss=0.649 SLID IoU cornea=0.894 ptery=0.346 pupil=0.870 | S2/S3 val lesion IoU=0.694 (271s)
+[G3] ep 3/12 loss=0.481 SLID IoU cornea=0.894 ptery=0.471 pupil=0.856 | S2/S3 val lesion IoU=0.707 (283s)
+[G3] ep 4/12 loss=0.427 SLID IoU cornea=0.903 ptery=0.560 pupil=0.866 | S2/S3 val lesion IoU=0.734 (289s)
+[G3] ep 5/12 loss=0.397 SLID IoU cornea=0.905 ptery=0.399 pupil=0.884 | S2/S3 val lesion IoU=0.748 (319s)
+[G3] ep 6/12 loss=0.322 SLID IoU cornea=0.910 ptery=0.556 pupil=0.880 | S2/S3 val lesion IoU=0.772 (324s)
+[G3] ep 7/12 loss=0.272 SLID IoU cornea=0.913 ptery=0.701 pupil=0.888 | S2/S3 val lesion IoU=0.764 (276s)
+[G3] ep 8/12 loss=0.247 SLID IoU cornea=0.912 ptery=0.609 pupil=0.877 | S2/S3 val lesion IoU=0.783 (267s)
+[G3] ep 9/12 loss=0.235 SLID IoU cornea=0.913 ptery=0.640 pupil=0.880 | S2/S3 val lesion IoU=0.781 (298s)
+[G3] ep 10/12 loss=0.209 SLID IoU cornea=0.913 ptery=0.584 pupil=0.880 | S2/S3 val lesion IoU=0.781 (366s)
+[G3] ep 11/12 loss=0.200 SLID IoU cornea=0.915 ptery=0.602 pupil=0.884 | S2/S3 val lesion IoU=0.783 (276s)
+[G3] ep 12/12 loss=0.202 SLID IoU cornea=0.914 ptery=0.607 pupil=0.883 | S2/S3 val lesion IoU=0.783 (260s)
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\onnx\_internal\torchscript_exporter\jit_utils.py:308: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\jit\passes\onnx\constant_fold.cpp:180.)
+  _C._jit_pass_onnx_node_shape_type_inference(node, params_dict, opset_version)
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\onnx\_internal\torchscript_exporter\utils.py:714: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\jit\passes\onnx\constant_fold.cpp:180.)
+  _C._jit_pass_onnx_graph_shape_type_inference(
+D:\Academics\7thSEM\H\datanyx\gamehiendhai\ml\.venv\Lib\site-packages\torch\onnx\_internal\torchscript_exporter\utils.py:1187: UserWarning: Constant folding - Only steps=1 can be constant folded for opset >= 10 onnx::Slice op. Constant folding not applied. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\torch\csrc\jit\passes\onnx\constant_fold.cpp:180.)
+  _C._jit_pass_onnx_graph_shape_type_inference(
+exported segmenter.onnx (50.3 MB), max |torch-onnx| = 3.12e-05
+{
+  "slid_test_iou": {
+    "cornea": 0.9089,
+    "pterygium": 0.7313,
+    "pupil": 0.8996
+  },
+  "heldout_lesion_iou": {
+    "S2": 0.7652,
+    "S3": 0.7008
+  },
+  "grading": {
+    "n": 25,
+    "reference": "SLID anatomy + SAM pseudo-mask (approximate reference)",
+    "exact_grade_agreement": 0.52,
+    "within_one_grade": 0.96,
+    "encroachment_mae_mm": 0.683,
+    "refer_threshold_agreement": 0.76
+  }
+}
+[G3] DONE

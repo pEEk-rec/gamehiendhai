@@ -1,0 +1,68 @@
+{
+  "temperature": 1.3933,
+  "val_prior": 0.0635,
+  "thresholds": {
+    "review": 0.02,
+    "refer": 0.26
+  },
+  "energy_threshold": -1.7988,
+  "ood_note": "energy = -logsumexp(raw logits); above threshold = less like the SLID training photos (95% of OOF images below it)",
+  "source": {
+    "folds": [
+      1
+    ],
+    "n_oof": 520,
+    "n_oof_pterygium": 33
+  },
+  "oof_at_review": {
+    "t": 0.02,
+    "sens": 0.9697,
+    "spec": 0.4394,
+    "ppv": 0.1049,
+    "tp": 32,
+    "fn": 1,
+    "fp": 273,
+    "tn": 214
+  },
+  "oof_at_refer": {
+    "t": 0.26,
+    "sens": 0.7273,
+    "spec": 0.9877,
+    "ppv": 0.8,
+    "tp": 24,
+    "fn": 9,
+    "fp": 6,
+    "tn": 481
+  },
+  "brier_oof_before": 0.0229,
+  "brier_oof_after": 0.0251,
+  "fold0_report_only": {
+    "ensemble_of_folds": [
+      1
+    ],
+    "auc": 0.9837,
+    "at_review": {
+      "t": 0.02,
+      "sens": 1.0,
+      "spec": 0.4029,
+      "ppv": 0.0988,
+      "tp": 32,
+      "fn": 0,
+      "fp": 292,
+      "tn": 197
+    },
+    "at_refer": {
+      "t": 0.26,
+      "sens": 0.9688,
+      "spec": 0.9877,
+      "ppv": 0.8378,
+      "tp": 31,
+      "fn": 1,
+      "fp": 6,
+      "tn": 483
+    },
+    "brier_after": 0.0137
+  },
+  "provisional": true,
+  "provisional_note": "Fitted on G1 fold 1 only (33 OOF pterygium); folds 2-4 were not completed. In-domain (slit-lamp) calibration only: not valid for phone photos (see docs/results/domain_checks.json)."
+}

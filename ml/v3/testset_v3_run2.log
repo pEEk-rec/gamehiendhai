@@ -1,0 +1,4 @@
+pterygium 32 {'refer': 24, 'doctor_review': 5, 'monitor': 2, 'routine': 1}
+pinguecula 28 {'routine': 27, 'retake': 1}
+other 60 {'retake': 2, 'routine': 58}
+non-eye geometry: [{'id': 'china.jpg', 'geom': {'cornea_frac': 0.0013, 'aspect': 3.3, 'pupil_px': 6, 'comp_largest': 0.976, 'energy': -4.7}}, {'id': 'flower.jpg', 'geom': {'cornea_frac': 0.2786, 'aspect': 2.4, 'pupil_px': 5401, 'comp_largest': 0.496, 'energy': -3.7}}]

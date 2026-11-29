@@ -1,0 +1,2072 @@
+{
+ "rows": [
+  {
+   "id": "slid_1024",
+   "label": "other",
+   "tier": "retake",
+   "p": 0.0048,
+   "retake": true,
+   "trust_reasons": [
+    "Could not find the eye (cornea) in the p"
+   ],
+   "mm": null,
+   "ai": "retake",
+   "geom": {
+    "cornea_frac": 0.0051,
+    "aspect": 1.21,
+    "pupil_px": 0,
+    "comp_largest": 1.0,
+    "energy": -4.76
+   }
+  },
+  {
+   "id": "slid_1028",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0014,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.1862,
+    "aspect": 1.76,
+    "pupil_px": 6737,
+    "comp_largest": 1.0,
+    "energy": -4.92
+   }
+  },
+  {
+   "id": "slid_1031",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0552,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.186,
+    "aspect": 1.11,
+    "pupil_px": 5129,
+    "comp_largest": 1.0,
+    "energy": -3.54
+   }
+  },
+  {
+   "id": "slid_1086",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0411,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3432,
+    "aspect": 1.14,
+    "pupil_px": 4361,
+    "comp_largest": 1.0,
+    "energy": -2.24
+   }
+  },
+  {
+   "id": "slid_1175",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.1074,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2606,
+    "aspect": 1.36,
+    "pupil_px": 4680,
+    "comp_largest": 1.0,
+    "energy": -2.38
+   }
+  },
+  {
+   "id": "slid_118",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0013,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.443,
+    "aspect": 1.05,
+    "pupil_px": 5749,
+    "comp_largest": 1.0,
+    "energy": -4.69
+   }
+  },
+  {
+   "id": "slid_1194",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0722,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2589,
+    "aspect": 1.22,
+    "pupil_px": 6789,
+    "comp_largest": 1.0,
+    "energy": -2.56
+   }
+  },
+  {
+   "id": "slid_1196",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0682,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2116,
+    "aspect": 1.4,
+    "pupil_px": 5223,
+    "comp_largest": 1.0,
+    "energy": -3.75
+   }
+  },
+  {
+   "id": "slid_12",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0201,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4627,
+    "aspect": 1.07,
+    "pupil_px": 7032,
+    "comp_largest": 1.0,
+    "energy": -2.38
+   }
+  },
+  {
+   "id": "slid_1302",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0345,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.408,
+    "aspect": 1.16,
+    "pupil_px": 12419,
+    "comp_largest": 1.0,
+    "energy": -2.93
+   }
+  },
+  {
+   "id": "slid_1437",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0132,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2562,
+    "aspect": 1.46,
+    "pupil_px": 4990,
+    "comp_largest": 1.0,
+    "energy": -3.86
+   }
+  },
+  {
+   "id": "slid_1440",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0023,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2718,
+    "aspect": 1.65,
+    "pupil_px": 3985,
+    "comp_largest": 1.0,
+    "energy": -4.67
+   }
+  },
+  {
+   "id": "slid_1442",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0267,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3134,
+    "aspect": 1.15,
+    "pupil_px": 3971,
+    "comp_largest": 1.0,
+    "energy": -2.64
+   }
+  },
+  {
+   "id": "slid_1443",
+   "label": "pinguecula",
+   "tier": "retake",
+   "p": 0.2802,
+   "retake": true,
+   "trust_reasons": [
+    "Photo looks unlike the images the model "
+   ],
+   "mm": null,
+   "ai": "retake",
+   "geom": {
+    "cornea_frac": 0.4256,
+    "aspect": 1.04,
+    "pupil_px": 5569,
+    "comp_largest": 1.0,
+    "energy": -0.92
+   }
+  },
+  {
+   "id": "slid_1444",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.132,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.1821,
+    "aspect": 2.07,
+    "pupil_px": 4492,
+    "comp_largest": 1.0,
+    "energy": -2.94
+   }
+  },
+  {
+   "id": "slid_1446",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.012,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3577,
+    "aspect": 1.04,
+    "pupil_px": 3787,
+    "comp_largest": 1.0,
+    "energy": -2.61
+   }
+  },
+  {
+   "id": "slid_1456",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0619,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4622,
+    "aspect": 1.05,
+    "pupil_px": 7264,
+    "comp_largest": 1.0,
+    "energy": -2.16
+   }
+  },
+  {
+   "id": "slid_1458",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.102,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3953,
+    "aspect": 1.06,
+    "pupil_px": 7815,
+    "comp_largest": 1.0,
+    "energy": -3.11
+   }
+  },
+  {
+   "id": "slid_1461",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0407,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3216,
+    "aspect": 1.11,
+    "pupil_px": 5551,
+    "comp_largest": 1.0,
+    "energy": -1.81
+   }
+  },
+  {
+   "id": "slid_1462",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0176,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3038,
+    "aspect": 1.09,
+    "pupil_px": 4070,
+    "comp_largest": 1.0,
+    "energy": -2.66
+   }
+  },
+  {
+   "id": "slid_1534",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0079,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4628,
+    "aspect": 1.03,
+    "pupil_px": 8269,
+    "comp_largest": 1.0,
+    "energy": -2.75
+   }
+  },
+  {
+   "id": "slid_1546",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0096,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4347,
+    "aspect": 1.03,
+    "pupil_px": 6614,
+    "comp_largest": 1.0,
+    "energy": -2.23
+   }
+  },
+  {
+   "id": "slid_1551",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0307,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4171,
+    "aspect": 1.03,
+    "pupil_px": 14711,
+    "comp_largest": 1.0,
+    "energy": -2.7
+   }
+  },
+  {
+   "id": "slid_161",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0106,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4954,
+    "aspect": 1.04,
+    "pupil_px": 9680,
+    "comp_largest": 1.0,
+    "energy": -4.67
+   }
+  },
+  {
+   "id": "slid_162",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0194,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4226,
+    "aspect": 1.08,
+    "pupil_px": 12410,
+    "comp_largest": 1.0,
+    "energy": -2.63
+   }
+  },
+  {
+   "id": "slid_1640",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.909,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.56,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.426,
+    "aspect": 1.09,
+    "pupil_px": 11645,
+    "comp_largest": 1.0,
+    "energy": -2.73
+   }
+  },
+  {
+   "id": "slid_1641",
+   "label": "pterygium",
+   "tier": "doctor_review",
+   "p": 0.7783,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "doctor_review",
+   "geom": {
+    "cornea_frac": 0.5281,
+    "aspect": 1.08,
+    "pupil_px": 6906,
+    "comp_largest": 1.0,
+    "energy": -2.71
+   }
+  },
+  {
+   "id": "slid_1642",
+   "label": "pterygium",
+   "tier": "doctor_review",
+   "p": 0.945,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.36,
+   "ai": "doctor_review",
+   "geom": {
+    "cornea_frac": 0.3792,
+    "aspect": 1.17,
+    "pupil_px": 3084,
+    "comp_largest": 1.0,
+    "energy": -3.88
+   }
+  },
+  {
+   "id": "slid_1643",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9329,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.66,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3011,
+    "aspect": 1.54,
+    "pupil_px": 5840,
+    "comp_largest": 1.0,
+    "energy": -3.18
+   }
+  },
+  {
+   "id": "slid_1644",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.4995,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.85,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2765,
+    "aspect": 1.59,
+    "pupil_px": 6736,
+    "comp_largest": 1.0,
+    "energy": -1.93
+   }
+  },
+  {
+   "id": "slid_1645",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9947,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.83,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2577,
+    "aspect": 1.21,
+    "pupil_px": 8222,
+    "comp_largest": 1.0,
+    "energy": -4.66
+   }
+  },
+  {
+   "id": "slid_1646",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9598,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.76,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2051,
+    "aspect": 1.36,
+    "pupil_px": 2915,
+    "comp_largest": 1.0,
+    "energy": -4.53
+   }
+  },
+  {
+   "id": "slid_1647",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9987,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.84,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2316,
+    "aspect": 1.6,
+    "pupil_px": 4717,
+    "comp_largest": 1.0,
+    "energy": -5.89
+   }
+  },
+  {
+   "id": "slid_1672",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.8447,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.5,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.1649,
+    "aspect": 1.79,
+    "pupil_px": 1001,
+    "comp_largest": 1.0,
+    "energy": -3.56
+   }
+  },
+  {
+   "id": "slid_1673",
+   "label": "pterygium",
+   "tier": "doctor_review",
+   "p": 0.9221,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.09,
+   "ai": "doctor_review",
+   "geom": {
+    "cornea_frac": 0.4222,
+    "aspect": 1.08,
+    "pupil_px": 4761,
+    "comp_largest": 1.0,
+    "energy": -3.96
+   }
+  },
+  {
+   "id": "slid_1674",
+   "label": "pterygium",
+   "tier": "doctor_review",
+   "p": 0.939,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.03,
+   "ai": "doctor_review",
+   "geom": {
+    "cornea_frac": 0.4284,
+    "aspect": 1.08,
+    "pupil_px": 5133,
+    "comp_largest": 1.0,
+    "energy": -3.98
+   }
+  },
+  {
+   "id": "slid_1675",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.6843,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.1,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.28,
+    "aspect": 1.27,
+    "pupil_px": 7158,
+    "comp_largest": 1.0,
+    "energy": -2.5
+   }
+  },
+  {
+   "id": "slid_1676",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.8036,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.23,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2778,
+    "aspect": 1.23,
+    "pupil_px": 6308,
+    "comp_largest": 1.0,
+    "energy": -2.36
+   }
+  },
+  {
+   "id": "slid_1677",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.779,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.16,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2761,
+    "aspect": 1.2,
+    "pupil_px": 7941,
+    "comp_largest": 1.0,
+    "energy": -2.23
+   }
+  },
+  {
+   "id": "slid_1678",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9422,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.92,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2707,
+    "aspect": 1.37,
+    "pupil_px": 3712,
+    "comp_largest": 1.0,
+    "energy": -2.94
+   }
+  },
+  {
+   "id": "slid_1679",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9484,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.97,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2664,
+    "aspect": 1.38,
+    "pupil_px": 3487,
+    "comp_largest": 1.0,
+    "energy": -3.37
+   }
+  },
+  {
+   "id": "slid_1843",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0036,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4854,
+    "aspect": 1.01,
+    "pupil_px": 14030,
+    "comp_largest": 1.0,
+    "energy": -4.92
+   }
+  },
+  {
+   "id": "slid_1947",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0088,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.0222,
+    "aspect": 2.62,
+    "pupil_px": 0,
+    "comp_largest": 1.0,
+    "energy": -5.74
+   }
+  },
+  {
+   "id": "slid_1960",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0145,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.497,
+    "aspect": 1.17,
+    "pupil_px": 8642,
+    "comp_largest": 1.0,
+    "energy": -4.84
+   }
+  },
+  {
+   "id": "slid_2",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0016,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4852,
+    "aspect": 1.06,
+    "pupil_px": 11498,
+    "comp_largest": 1.0,
+    "energy": -5.24
+   }
+  },
+  {
+   "id": "slid_2002",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0014,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3729,
+    "aspect": 1.21,
+    "pupil_px": 8549,
+    "comp_largest": 1.0,
+    "energy": -6.12
+   }
+  },
+  {
+   "id": "slid_2003",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0034,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4175,
+    "aspect": 1.07,
+    "pupil_px": 12999,
+    "comp_largest": 1.0,
+    "energy": -5.34
+   }
+  },
+  {
+   "id": "slid_2004",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0008,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4586,
+    "aspect": 1.1,
+    "pupil_px": 13408,
+    "comp_largest": 1.0,
+    "energy": -5.86
+   }
+  },
+  {
+   "id": "slid_2005",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0029,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.1522,
+    "aspect": 2.14,
+    "pupil_px": 1177,
+    "comp_largest": 1.0,
+    "energy": -7.23
+   }
+  },
+  {
+   "id": "slid_201",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0095,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4461,
+    "aspect": 1.04,
+    "pupil_px": 7177,
+    "comp_largest": 1.0,
+    "energy": -4.28
+   }
+  },
+  {
+   "id": "slid_2024",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0044,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3649,
+    "aspect": 1.12,
+    "pupil_px": 12647,
+    "comp_largest": 1.0,
+    "energy": -4.56
+   }
+  },
+  {
+   "id": "slid_2028",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0028,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4109,
+    "aspect": 1.03,
+    "pupil_px": 25376,
+    "comp_largest": 1.0,
+    "energy": -4.9
+   }
+  },
+  {
+   "id": "slid_2032",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0016,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2462,
+    "aspect": 1.52,
+    "pupil_px": 14437,
+    "comp_largest": 1.0,
+    "energy": -6.96
+   }
+  },
+  {
+   "id": "slid_2038",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0005,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4371,
+    "aspect": 1.03,
+    "pupil_px": 10486,
+    "comp_largest": 1.0,
+    "energy": -6.0
+   }
+  },
+  {
+   "id": "slid_2039",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0149,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.5438,
+    "aspect": 1.04,
+    "pupil_px": 26227,
+    "comp_largest": 1.0,
+    "energy": -4.47
+   }
+  },
+  {
+   "id": "slid_2177",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0074,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4899,
+    "aspect": 1.11,
+    "pupil_px": 8787,
+    "comp_largest": 1.0,
+    "energy": -3.86
+   }
+  },
+  {
+   "id": "slid_2178",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0146,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3009,
+    "aspect": 1.23,
+    "pupil_px": 13359,
+    "comp_largest": 1.0,
+    "energy": -3.56
+   }
+  },
+  {
+   "id": "slid_2182",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0079,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2134,
+    "aspect": 1.53,
+    "pupil_px": 8928,
+    "comp_largest": 1.0,
+    "energy": -5.45
+   }
+  },
+  {
+   "id": "slid_2209",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0008,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2283,
+    "aspect": 1.68,
+    "pupil_px": 7676,
+    "comp_largest": 1.0,
+    "energy": -7.53
+   }
+  },
+  {
+   "id": "slid_2218",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0105,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4507,
+    "aspect": 1.05,
+    "pupil_px": 6240,
+    "comp_largest": 1.0,
+    "energy": -2.71
+   }
+  },
+  {
+   "id": "slid_2275",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0016,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2483,
+    "aspect": 1.98,
+    "pupil_px": 9298,
+    "comp_largest": 1.0,
+    "energy": -6.16
+   }
+  },
+  {
+   "id": "slid_2277",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.001,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4103,
+    "aspect": 1.07,
+    "pupil_px": 8465,
+    "comp_largest": 1.0,
+    "energy": -5.7
+   }
+  },
+  {
+   "id": "slid_2279",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0094,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3146,
+    "aspect": 1.2,
+    "pupil_px": 13416,
+    "comp_largest": 1.0,
+    "energy": -4.83
+   }
+  },
+  {
+   "id": "slid_2449",
+   "label": "pterygium",
+   "tier": "monitor",
+   "p": 0.8568,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 1.89,
+   "ai": "monitor",
+   "geom": {
+    "cornea_frac": 0.3714,
+    "aspect": 1.05,
+    "pupil_px": 4485,
+    "comp_largest": 1.0,
+    "energy": -3.71
+   }
+  },
+  {
+   "id": "slid_2450",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0589,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4034,
+    "aspect": 1.05,
+    "pupil_px": 20378,
+    "comp_largest": 1.0,
+    "energy": -1.69
+   }
+  },
+  {
+   "id": "slid_2452",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0184,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4696,
+    "aspect": 1.09,
+    "pupil_px": 55333,
+    "comp_largest": 1.0,
+    "energy": -3.11
+   }
+  },
+  {
+   "id": "slid_2453",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0414,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4772,
+    "aspect": 1.13,
+    "pupil_px": 9158,
+    "comp_largest": 1.0,
+    "energy": -2.5
+   }
+  },
+  {
+   "id": "slid_2454",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0185,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.1899,
+    "aspect": 1.11,
+    "pupil_px": 20389,
+    "comp_largest": 1.0,
+    "energy": -3.69
+   }
+  },
+  {
+   "id": "slid_2461",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0167,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3941,
+    "aspect": 1.07,
+    "pupil_px": 7464,
+    "comp_largest": 1.0,
+    "energy": -3.38
+   }
+  },
+  {
+   "id": "slid_2462",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.976,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.13,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3652,
+    "aspect": 1.16,
+    "pupil_px": 4426,
+    "comp_largest": 1.0,
+    "energy": -4.04
+   }
+  },
+  {
+   "id": "slid_2463",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9603,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.2,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3643,
+    "aspect": 1.15,
+    "pupil_px": 4285,
+    "comp_largest": 1.0,
+    "energy": -2.92
+   }
+  },
+  {
+   "id": "slid_2464",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0347,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4965,
+    "aspect": 1.08,
+    "pupil_px": 6142,
+    "comp_largest": 1.0,
+    "energy": -2.42
+   }
+  },
+  {
+   "id": "slid_2465",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.8994,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.19,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3729,
+    "aspect": 1.24,
+    "pupil_px": 17124,
+    "comp_largest": 1.0,
+    "energy": -2.27
+   }
+  },
+  {
+   "id": "slid_2466",
+   "label": "pterygium",
+   "tier": "routine",
+   "p": 0.0085,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4267,
+    "aspect": 1.11,
+    "pupil_px": 4653,
+    "comp_largest": 1.0,
+    "energy": -4.17
+   }
+  },
+  {
+   "id": "slid_2468",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9442,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.0,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.4481,
+    "aspect": 1.1,
+    "pupil_px": 14206,
+    "comp_largest": 1.0,
+    "energy": -2.67
+   }
+  },
+  {
+   "id": "slid_2469",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0206,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4056,
+    "aspect": 1.03,
+    "pupil_px": 5589,
+    "comp_largest": 1.0,
+    "energy": -3.51
+   }
+  },
+  {
+   "id": "slid_2475",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0074,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4594,
+    "aspect": 1.0,
+    "pupil_px": 45664,
+    "comp_largest": 1.0,
+    "energy": -3.1
+   }
+  },
+  {
+   "id": "slid_2477",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.1242,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4717,
+    "aspect": 1.02,
+    "pupil_px": 47990,
+    "comp_largest": 1.0,
+    "energy": -2.28
+   }
+  },
+  {
+   "id": "slid_2478",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.5673,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 1.94,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3735,
+    "aspect": 1.1,
+    "pupil_px": 33304,
+    "comp_largest": 1.0,
+    "energy": -3.53
+   }
+  },
+  {
+   "id": "slid_2479",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.6499,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.54,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3755,
+    "aspect": 1.17,
+    "pupil_px": 41156,
+    "comp_largest": 1.0,
+    "energy": -2.08
+   }
+  },
+  {
+   "id": "slid_2537",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0456,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3887,
+    "aspect": 1.05,
+    "pupil_px": 5030,
+    "comp_largest": 1.0,
+    "energy": -2.65
+   }
+  },
+  {
+   "id": "slid_2538",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0161,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4347,
+    "aspect": 1.05,
+    "pupil_px": 6525,
+    "comp_largest": 1.0,
+    "energy": -1.75
+   }
+  },
+  {
+   "id": "slid_2540",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0048,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.488,
+    "aspect": 1.08,
+    "pupil_px": 10913,
+    "comp_largest": 1.0,
+    "energy": -2.99
+   }
+  },
+  {
+   "id": "slid_2543",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0658,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4777,
+    "aspect": 1.06,
+    "pupil_px": 7245,
+    "comp_largest": 1.0,
+    "energy": -1.62
+   }
+  },
+  {
+   "id": "slid_2552",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0093,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.447,
+    "aspect": 1.04,
+    "pupil_px": 6617,
+    "comp_largest": 1.0,
+    "energy": -3.22
+   }
+  },
+  {
+   "id": "slid_2554",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0787,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3914,
+    "aspect": 1.08,
+    "pupil_px": 4348,
+    "comp_largest": 1.0,
+    "energy": -2.64
+   }
+  },
+  {
+   "id": "slid_2555",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0175,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.2236,
+    "aspect": 1.46,
+    "pupil_px": 2807,
+    "comp_largest": 1.0,
+    "energy": -3.17
+   }
+  },
+  {
+   "id": "slid_2559",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0263,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4149,
+    "aspect": 1.06,
+    "pupil_px": 2589,
+    "comp_largest": 1.0,
+    "energy": -3.16
+   }
+  },
+  {
+   "id": "slid_2592",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9305,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.05,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3889,
+    "aspect": 1.07,
+    "pupil_px": 9060,
+    "comp_largest": 1.0,
+    "energy": -4.0
+   }
+  },
+  {
+   "id": "slid_2593",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9544,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.04,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.3955,
+    "aspect": 1.14,
+    "pupil_px": 5017,
+    "comp_largest": 1.0,
+    "energy": -3.12
+   }
+  },
+  {
+   "id": "slid_2594",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9765,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 5.02,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.2313,
+    "aspect": 2.01,
+    "pupil_px": 2559,
+    "comp_largest": 1.0,
+    "energy": -4.74
+   }
+  },
+  {
+   "id": "slid_2595",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9627,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.24,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.4516,
+    "aspect": 1.06,
+    "pupil_px": 6112,
+    "comp_largest": 1.0,
+    "energy": -4.5
+   }
+  },
+  {
+   "id": "slid_2596",
+   "label": "pterygium",
+   "tier": "doctor_review",
+   "p": 0.9365,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 2.04,
+   "ai": "doctor_review",
+   "geom": {
+    "cornea_frac": 0.462,
+    "aspect": 1.05,
+    "pupil_px": 7303,
+    "comp_largest": 1.0,
+    "energy": -3.45
+   }
+  },
+  {
+   "id": "slid_2597",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9767,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 3.69,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.4031,
+    "aspect": 1.08,
+    "pupil_px": 8248,
+    "comp_largest": 1.0,
+    "energy": -3.89
+   }
+  },
+  {
+   "id": "slid_2598",
+   "label": "pterygium",
+   "tier": "refer",
+   "p": 0.9925,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 4.05,
+   "ai": "refer",
+   "geom": {
+    "cornea_frac": 0.4039,
+    "aspect": 1.26,
+    "pupil_px": 5328,
+    "comp_largest": 1.0,
+    "energy": -4.9
+   }
+  },
+  {
+   "id": "slid_2599",
+   "label": "pterygium",
+   "tier": "monitor",
+   "p": 0.4669,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": 1.78,
+   "ai": "monitor",
+   "geom": {
+    "cornea_frac": 0.4058,
+    "aspect": 1.08,
+    "pupil_px": 7748,
+    "comp_largest": 1.0,
+    "energy": -2.28
+   }
+  },
+  {
+   "id": "slid_2617",
+   "label": "pinguecula",
+   "tier": "routine",
+   "p": 0.0318,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4522,
+    "aspect": 1.1,
+    "pupil_px": 3957,
+    "comp_largest": 1.0,
+    "energy": -2.29
+   }
+  },
+  {
+   "id": "slid_264",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0057,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.461,
+    "aspect": 1.02,
+    "pupil_px": 53497,
+    "comp_largest": 1.0,
+    "energy": -3.6
+   }
+  },
+  {
+   "id": "slid_265",
+   "label": "other",
+   "tier": "retake",
+   "p": 0.0864,
+   "retake": true,
+   "trust_reasons": [
+    "Photo looks unlike the images the model "
+   ],
+   "mm": null,
+   "ai": "retake",
+   "geom": {
+    "cornea_frac": 0.4007,
+    "aspect": 1.02,
+    "pupil_px": 4923,
+    "comp_largest": 1.0,
+    "energy": -1.27
+   }
+  },
+  {
+   "id": "slid_297",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0016,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.5065,
+    "aspect": 1.03,
+    "pupil_px": 6820,
+    "comp_largest": 1.0,
+    "energy": -4.36
+   }
+  },
+  {
+   "id": "slid_300",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0262,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4476,
+    "aspect": 1.04,
+    "pupil_px": 45582,
+    "comp_largest": 1.0,
+    "energy": -1.92
+   }
+  },
+  {
+   "id": "slid_301",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0262,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3717,
+    "aspect": 1.06,
+    "pupil_px": 4130,
+    "comp_largest": 1.0,
+    "energy": -1.59
+   }
+  },
+  {
+   "id": "slid_303",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0035,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4656,
+    "aspect": 1.11,
+    "pupil_px": 50610,
+    "comp_largest": 1.0,
+    "energy": -1.96
+   }
+  },
+  {
+   "id": "slid_388",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0463,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.387,
+    "aspect": 1.07,
+    "pupil_px": 6400,
+    "comp_largest": 1.0,
+    "energy": -3.24
+   }
+  },
+  {
+   "id": "slid_389",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0087,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4256,
+    "aspect": 1.03,
+    "pupil_px": 7059,
+    "comp_largest": 1.0,
+    "energy": -2.98
+   }
+  },
+  {
+   "id": "slid_420",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0335,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3741,
+    "aspect": 1.08,
+    "pupil_px": 6181,
+    "comp_largest": 1.0,
+    "energy": -2.11
+   }
+  },
+  {
+   "id": "slid_537",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0043,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4007,
+    "aspect": 1.19,
+    "pupil_px": 0,
+    "comp_largest": 1.0,
+    "energy": -4.92
+   }
+  },
+  {
+   "id": "slid_542",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0329,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4342,
+    "aspect": 1.05,
+    "pupil_px": 3139,
+    "comp_largest": 1.0,
+    "energy": -2.95
+   }
+  },
+  {
+   "id": "slid_543",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0008,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3942,
+    "aspect": 1.1,
+    "pupil_px": 4139,
+    "comp_largest": 1.0,
+    "energy": -5.1
+   }
+  },
+  {
+   "id": "slid_6",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0049,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4102,
+    "aspect": 1.13,
+    "pupil_px": 6800,
+    "comp_largest": 1.0,
+    "energy": -3.59
+   }
+  },
+  {
+   "id": "slid_601",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0196,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4323,
+    "aspect": 1.19,
+    "pupil_px": 3857,
+    "comp_largest": 1.0,
+    "energy": -2.71
+   }
+  },
+  {
+   "id": "slid_669",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.1535,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.3854,
+    "aspect": 1.05,
+    "pupil_px": 6334,
+    "comp_largest": 1.0,
+    "energy": -1.89
+   }
+  },
+  {
+   "id": "slid_671",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0107,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4284,
+    "aspect": 1.05,
+    "pupil_px": 6059,
+    "comp_largest": 1.0,
+    "energy": -3.28
+   }
+  },
+  {
+   "id": "slid_8",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0028,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4772,
+    "aspect": 1.03,
+    "pupil_px": 14092,
+    "comp_largest": 1.0,
+    "energy": -4.12
+   }
+  },
+  {
+   "id": "slid_88",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0276,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4966,
+    "aspect": 1.06,
+    "pupil_px": 15788,
+    "comp_largest": 1.0,
+    "energy": -3.26
+   }
+  },
+  {
+   "id": "slid_95",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0023,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.4163,
+    "aspect": 1.24,
+    "pupil_px": 6858,
+    "comp_largest": 1.0,
+    "energy": -4.77
+   }
+  },
+  {
+   "id": "slid_960",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.015,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.1422,
+    "aspect": 1.41,
+    "pupil_px": 0,
+    "comp_largest": 1.0,
+    "energy": -4.64
+   }
+  },
+  {
+   "id": "slid_962",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0041,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.1329,
+    "aspect": 2.27,
+    "pupil_px": 0,
+    "comp_largest": 1.0,
+    "energy": -3.88
+   }
+  },
+  {
+   "id": "slid_974",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0501,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.5078,
+    "aspect": 1.12,
+    "pupil_px": 6462,
+    "comp_largest": 1.0,
+    "energy": -3.07
+   }
+  },
+  {
+   "id": "slid_997",
+   "label": "other",
+   "tier": "routine",
+   "p": 0.0072,
+   "retake": false,
+   "trust_reasons": [],
+   "mm": null,
+   "ai": "routine",
+   "geom": {
+    "cornea_frac": 0.179,
+    "aspect": 2.05,
+    "pupil_px": 0,
+    "comp_largest": 1.0,
+    "energy": -4.57
+   }
+  }
+ ],
+ "non_eye": [
+  {
+   "id": "china.jpg",
+   "geom": {
+    "cornea_frac": 0.0013,
+    "aspect": 3.3,
+    "pupil_px": 6,
+    "comp_largest": 0.976,
+    "energy": -4.7
+   }
+  },
+  {
+   "id": "flower.jpg",
+   "geom": {
+    "cornea_frac": 0.2786,
+    "aspect": 2.4,
+    "pupil_px": 5401,
+    "comp_largest": 0.496,
+    "energy": -3.7
+   }
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+('POOL', 'passthrough_closeup') 1499
+('POOL', 'passthrough_no_eye') 74
+('POOL', 'yolo_eye') 1295
+('S3', 'passthrough_closeup') 317
+('S3', 'passthrough_no_eye') 2
+('S3', 'yolo_eye') 495
+('S4', 'passthrough_no_eye') 8
+('S4', 'yolo_eye') 330
+('SLID', 'passthrough_closeup') 2587
+('SLID', 'yolo_eye') 30
