@@ -57,6 +57,14 @@ def main() -> None:
             inter[c] += (p & t).sum(); union[c] += (p | t).sum()
     iou = inter / np.maximum(union, 1)
     out["slid_test_iou"] = {"cornea": round(float(iou[1]), 4), "lesion": round(float(iou[2]), 4), "pupil": round(float(iou[3]), 4)}
+    # false lesions: images WITHOUT pterygium where the segmenter still outlines a lesion (>= 60 px, the grading threshold) -- tier rules use 'lesion found'
+    def false_rate(items):
+        px = [int((predict(sess, p) == 2).sum()) for p in items]
+        return {"n": len(px), "pct_with_lesion_ge_60px": round(100 * float(np.mean([v >= 60 for v in px])), 1), "median_lesion_px": int(np.median(px))}
+    slid_neg = [V2 / "images" / f"{r['id']}.jpg" for r in csv.DictReader(open(V2 / "index.csv")) if r["fold"] == "0" and r["label"] != "pterygium"]
+    s3_neg = [G3 / "images" / f"{r['id']}.jpg" for r in csv.DictReader(open(G3 / "index.csv")) if r["fold"] == "-1" and r["kind"] == "neg"]
+    out["false_lesions_slid_test_non_pterygium"] = false_rate(slid_neg)
+    out["false_lesions_s3_heldout_non_pterygium"] = false_rate(s3_neg)
     (ROOT / "docs/results" / f"seg_eval_{a.name}.json").write_text(json.dumps(out, indent=2))
     print(json.dumps(out, indent=2))
 

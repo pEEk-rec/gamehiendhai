@@ -31,4 +31,14 @@ S4 stays sealed: reported once, at the end. Production models change only if the
 ### Finding 05:00 (stress test)
 Model A is robust to blur / low light / JPEG / glare (AUC >= 0.97 up to strong) but collapses when the eye is small in the frame (0.93 at 60% scale, 0.73 at 45%, 0.55 at 30%), and the trust gate flags only 0-3% of those photos (it flags 100% of blurred/dark ones the model could still read). => add an **eye-size check** to the trust gate once YOLO gives an eye box ("eye too small: move closer" below a measured fraction of the frame) and re-run the stress test; revisit the blur threshold (conservative).
 
+### G3 result 05:10
+Segmenter retrained on SLID + S2/S3 hand-drawn masks (docs/results/seg_eval_{prod,g3}.json). Acceptance rule PASSES on the exported ONNX: held-out lesion IoU S2 0.348 -> 0.765, S3 0.077 -> 0.701; SLID cornea 0.918 -> 0.909, pupil 0.908 -> 0.900 (both drops 0.009 <= 0.01); SLID lesion 0.686 -> 0.731.
+**Not deployed.** Full-pipeline acceptance with G3 swapped in regressed: the flower (validated) and temple (shadow) photos passed the trust gate (the retrained segmenter outlines a plausible cornea in non-eye photos, defeating the geometry check), a phone-style normal got a 4.2 mm false lesion (false lesions on S3 negatives 6.7% vs 0.8%), and 3 pterygia moved refer -> monitor (smaller measured mm). Production v2 segmenter restored (byte-identical to the committed file).
+Integration plan: use G3 for lesion measurement only AFTER the YOLO eye detector gates non-eye photos and supplies the eye crop (cropped eyes are what G3 handles well); keep v2 anatomy for the gate until then. Candidate file: ml/v3/runs/G3/segmenter.onnx (git-ignored).
+
+### G3 integration guards (user, 05:25)
+1. Report mm only when the detectors agree: classifier above review AND a YOLO pterygium box overlapping the segmented lesion; otherwise "uncertain -> doctor review".
+2. New metric, false-lesion rate = share of NORMAL eyes (phone-pool normals + SLID normals, NOT S4) where the segmenter reports > 0.5 mm. Compare production vs G3 with YOLO in front; G3 deploys only if no worse than production.
+YOLO decision rule: eye found >= 90% -> eye crops for everything -> C1 (DINOv2), C2 (EfficientNet @384 on crops), C3 scoring -> leave-one-source-out table -> S4 once. Below 90% -> inspect the QA sheet, round 2 with phone-pool eye boxes, no C2 until crops are reliable.
+
 Parked (not forgotten): stress test (mandatory in the final plan), repeatability, risk-model retrain, edge/PWA, G1 folds 2-4, fold-1 calibration refresh.

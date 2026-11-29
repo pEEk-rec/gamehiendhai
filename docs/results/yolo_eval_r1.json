@@ -1,0 +1,71 @@
+{
+  "weights": "D:\\Academics\\7thSEM\\H\\datanyx\\gamehiendhai\\ml\\v3\\runs\\YOLO\\r1\\weights\\best.pt",
+  "S4_eye_found": {
+    "n": 338,
+    "pct": 98.8,
+    "eye_width_frac_median": 0.413,
+    "eye_width_frac_p10": 0.334,
+    "pct_eye_below_35pct_width": 15.3,
+    "note": "no S4 boxes exist; rate counts detections, see QA sheet for box correctness"
+  },
+  "S3_test_split": {
+    "n": 173,
+    "eye_found_pct": 100.0,
+    "eye_width_frac_median": 0.687,
+    "n_with_pterygium_box": 55,
+    "pterygium_image_auc_max_conf": 0.9818
+  },
+  "SLID_test_split": {
+    "n": 521,
+    "eye_found_pct": 100.0,
+    "eye_width_frac_median": 1.0,
+    "n_with_pterygium_box": 32,
+    "pterygium_image_auc_max_conf": 0.9371
+  },
+  "S3_box_AP": {
+    "eye": {
+      "AP50": 0.9901,
+      "AP50_95": 0.7862
+    },
+    "pterygium": {
+      "AP50": 0.904,
+      "AP50_95": 0.4195
+    }
+  },
+  "SLID_box_AP": {
+    "eye": {
+      "AP50": 1.0,
+      "AP50_95": 0.9712
+    },
+    "pterygium": {
+      "AP50": 0.6831,
+      "AP50_95": 0.3211
+    }
+  },
+  "shortcut_gate_S3_test": {
+    "n_matched_to_probe": 173,
+    "n_pos": 55,
+    "yolo_pterygium_conf_auc": 0.9818,
+    "stats_only_probe_auc": 0.9106,
+    "note": "probe scores are out-of-fold within the source (group CV); a candidate must beat them on each phone-style source"
+  },
+  "shortcut_gate_SLID_test": {
+    "n_matched_to_probe": 521,
+    "n_pos": 32,
+    "yolo_pterygium_conf_auc": 0.9371,
+    "stats_only_probe_auc": 0.7087,
+    "note": "probe scores are out-of-fold within the source (group CV); a candidate must beat them on each phone-style source"
+  },
+  "non_eye_rejection": {
+    "china.jpg": {
+      "whole_photo_eye_boxes": 0,
+      "patches_with_eye_box": 4,
+      "patches": 10
+    },
+    "flower.jpg": {
+      "whole_photo_eye_boxes": 1,
+      "patches_with_eye_box": 10,
+      "patches": 10
+    }
+  }
+}
