@@ -55,19 +55,33 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
     streamRef.current = null;
   }, []);
 
-  // List cameras, preferring a connected iPhone over the built-in webcam.
-  const refreshDevices = useCallback(async (keepCurrent: boolean) => {
+  // Set once the worker picks a camera themselves; after that we never switch for them.
+  const userPicked = useRef(false);
+
+  // List cameras, preferring a connected iPhone over the built-in webcam. An
+  // iPhone that shows up later (Continuity Camera can take a few seconds) is
+  // switched to automatically unless a camera was chosen by hand.
+  const refreshDevices = useCallback(async () => {
     const all = await navigator.mediaDevices.enumerateDevices();
-    const cams = all.filter((d) => d.kind === "videoinput");
-    setDevices(cams);
+    const cams = all.filter((d) => d.kind === "videoinput" && d.deviceId);
+    setDevices((prev) =>
+      prev.length === cams.length && prev.every((p, i) => p.deviceId === cams[i].deviceId && p.label === cams[i].label) ? prev : cams,
+    );
     setDeviceId((current) => {
-      if (keepCurrent && current && cams.some((c) => c.deviceId === current)) return current;
       const phone = cams.find((c) => PHONE_CAMERA.test(c.label) && !DESK_VIEW.test(c.label));
+      const stillThere = current && cams.some((c) => c.deviceId === current);
+      if (stillThere && (userPicked.current || current === phone?.deviceId)) return current;
       const rear = cams.find((c) => REAR_CAMERA.test(c.label) && !EXTRA_LENS.test(c.label))
         || cams.find((c) => REAR_CAMERA.test(c.label));
-      return (phone || rear || cams[0])?.deviceId || "";
+      const best = (phone || rear || cams[0])?.deviceId || "";
+      return stillThere && !phone ? current : best;
     });
   }, []);
+
+  const pick = (id: string) => {
+    userPicked.current = true;
+    setDeviceId(id);
+  };
 
   // First open: ask for permission (labels stay blank until granted), then list.
   useEffect(() => {
@@ -76,17 +90,21 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
     (async () => {
       try {
         const probe = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } } });
-        probe.getTracks().forEach((t) => t.stop());
-        if (!cancelled) await refreshDevices(false);
+        // List while the probe is still running: Safari only reports every
+        // camera (with names) while one is live.
+        try { if (!cancelled) await refreshDevices(); } finally { probe.getTracks().forEach((t) => t.stop()); }
       } catch (e) {
         if (!cancelled) setError(describeError(e));
       }
     })();
-    // An iPhone that connects after the dialog opened appears here.
-    const onChange = () => { refreshDevices(true).catch(() => {}); };
+    // An iPhone that connects after the dialog opened appears here. Safari does
+    // not always fire "devicechange", so also look again every few seconds.
+    const onChange = () => { refreshDevices().catch(() => {}); };
     navigator.mediaDevices.addEventListener?.("devicechange", onChange);
+    const poll = setInterval(onChange, 3000);
     return () => {
       cancelled = true;
+      clearInterval(poll);
       navigator.mediaDevices.removeEventListener?.("devicechange", onChange);
     };
   }, [refreshDevices]);
@@ -181,17 +199,34 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
         </button>
       </div>
 
-      {devices.length > 1 && (
+      {/* Always visible, so the worker can see which cameras the browser found. */}
+      <div className="flex items-center gap-2">
         <select
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-sm"
           value={deviceId}
-          onChange={(e) => setDeviceId(e.target.value)}
+          onChange={(e) => pick(e.target.value)}
+          aria-label="Camera"
+          disabled={devices.length === 0}
         >
+          {devices.length === 0 && <option value="">Looking for cameras...</option>}
           {devices.map((d, i) => (
-            <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>
+            <option key={d.deviceId} value={d.deviceId}>
+              {d.label || `Camera ${i + 1}`}{PHONE_CAMERA.test(d.label) ? " (iPhone)" : ""}
+            </option>
           ))}
         </select>
-      )}
+        <button
+          type="button"
+          onClick={() => refreshDevices().catch(() => {})}
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm"
+          title="Look for cameras again"
+        >
+          <RefreshCw className="size-4" /> Refresh
+        </button>
+      </div>
+      <p className="-mt-1 text-[11px] text-muted-foreground">
+        {devices.length} camera{devices.length === 1 ? "" : "s"} found{hasPhone ? ", iPhone connected" : ""}
+      </p>
 
       {error ? (
         <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{error}</p>
@@ -237,13 +272,16 @@ export function CameraCapture({ eye, analyze, onCapture, onClose }: Props) {
       {ready && !error && analyze && <LiveVerdict preview={preview} failed={previewError} />}
 
       {!hasPhone && !error && (
-        <p className="text-xs text-muted-foreground">
-          To use an iPhone: keep it near the Mac, signed in to the same Apple ID with Wi-Fi and Bluetooth on (or plug it in by cable). It will appear in the camera list above.
-          {" "}
-          <button type="button" onClick={() => refreshDevices(true)} className="inline-flex items-center gap-1 underline">
-            <RefreshCw className="size-3" /> Refresh
-          </button>
-        </p>
+        <details className="text-xs text-muted-foreground">
+          <summary className="cursor-pointer">iPhone not in the list?</summary>
+          <ol className="mt-1 list-decimal space-y-0.5 pl-5">
+            <li>On the iPhone: Settings &rsaquo; General &rsaquo; AirPlay &amp; Continuity &rsaquo; turn on <b>Continuity Camera</b>.</li>
+            <li>Same Apple ID on the iPhone and the Mac, with Wi-Fi and Bluetooth on (even with a cable).</li>
+            <li>Tap <b>Trust</b> on the iPhone if it asks about this computer.</li>
+            <li><b>Lock the iPhone</b> and hold it still, rear camera facing out (landscape works best).</li>
+            <li>Wait a few seconds; it appears here by itself, or press Refresh.</li>
+          </ol>
+        </details>
       )}
 
       <button

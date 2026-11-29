@@ -157,8 +157,8 @@ const TONE: Record<Guidance["tone"], string> = {
 export function GuidanceCard({ g }: { g: Guidance }) {
   return (
     <section className={cn("rounded-xl border p-4 sm:p-5", TONE[g.tone])}>
-      <h2 className="text-lg font-semibold">{g.headline}</h2>
-      <div className="mt-4 grid gap-5 md:grid-cols-2">
+      <h2 className="text-base font-semibold">{g.headline}</h2>
+      <div className="mt-3 grid gap-5 md:grid-cols-2">
         <div>
           <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">What is going on</h3>
           <ul className="space-y-2">
@@ -192,7 +192,12 @@ export function GuidanceCard({ g }: { g: Guidance }) {
         </div>
       </div>
       {(g.counselling.length > 0 || g.warning_signs.length > 0) && (
-        <div className="mt-5 grid gap-5 border-t border-foreground/10 pt-4 md:grid-cols-2">
+        <details className="group mt-4 border-t border-foreground/10 pt-3">
+          <summary className="cursor-pointer list-none text-sm font-medium [&::-webkit-details-marker]:hidden">
+            <span className="mr-1 inline-block transition-transform group-open:rotate-90">&#9656;</span>
+            What to tell the patient, and when to come back sooner
+          </summary>
+        <div className="mt-3 grid gap-5 md:grid-cols-2">
           {g.counselling.length > 0 && (
             <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tell the patient</h3>
@@ -206,6 +211,7 @@ export function GuidanceCard({ g }: { g: Guidance }) {
             </div>
           )}
         </div>
+        </details>
       )}
     </section>
   );

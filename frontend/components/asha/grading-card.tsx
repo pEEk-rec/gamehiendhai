@@ -24,7 +24,9 @@ const ZONE = {
   g3: "#fca5a5", // red-300
 };
 
-export function GradingCard({ s }: { s: Screening }) {
+// compact: for a half-width column next to the photo (diagram on top, the four
+// key measurements below, no duplicate bar).
+export function GradingCard({ s, compact = false }: { s: Screening; compact?: boolean }) {
   const g = s.image_result?.grading;
   const retake = s.severity === "retake";
   const grade = s.grade ?? 0;
@@ -47,6 +49,8 @@ export function GradingCard({ s }: { s: Screening }) {
   const fromLeft = (g?.side ?? "left of image").startsWith("left");
   const dir = fromLeft ? -1 : 1; // growth comes in from this side
   const hasGrowth = !retake && grade > 0;
+  const ir = s.image_result;
+  const gradeSource = ir?.asha_grade != null ? `model ${ir.model_grade ?? "-"}, ASHA ${ir.asha_grade} (higher is used)` : "from the model";
 
   // Growth: a wedge from beyond the limbus (on the white of the eye) to the tip.
   const spread = 0.42; // radians either side of the horizontal
@@ -62,8 +66,8 @@ export function GradingCard({ s }: { s: Screening }) {
       {retake ? (
         <p className="text-sm text-muted-foreground">The photo could not be used, so nothing was measured. Retake the photo to get a grade.</p>
       ) : (
-        <div className="grid items-center gap-5 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
-          <figure className="mx-auto w-full max-w-[320px]">
+        <div className={cn("grid items-center gap-5", !compact && "md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]")}>
+          <figure className={cn("mx-auto w-full", compact ? "max-w-[360px]" : "max-w-[320px]")}>
             <svg viewBox="-190 -125 380 250" className="w-full" role="img"
               aria-label={hasGrowth ? `Grade ${grade}: growth ${mm ?? "?"} mm onto the cornea` : "No growth onto the cornea"}>
               <defs>
@@ -101,7 +105,7 @@ export function GradingCard({ s }: { s: Screening }) {
                 </marker>
               </defs>
             </svg>
-            <figcaption className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            <figcaption className={cn("mt-1 grid gap-x-3 gap-y-1 text-[11px] text-muted-foreground", compact ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2")}>
               <Legend color={ZONE.g1} label="Grade 1 zone (outer half)" />
               <Legend color={ZONE.g2} label="Grade 2 zone (inner half)" />
               <Legend color={ZONE.g3} label="Grade 3 (reaches pupil)" />
@@ -113,13 +117,13 @@ export function GradingCard({ s }: { s: Screening }) {
 
           <div className="space-y-4">
             <div className="flex items-baseline gap-3">
-              <p className={cn("text-4xl font-semibold tabular-nums", grade >= 3 ? "text-destructive" : grade === 2 ? "text-warning" : "")}>
+              <p className={cn(compact ? "text-2xl" : "text-4xl", "font-semibold tabular-nums", grade >= 3 ? "text-destructive" : grade === 2 ? "text-warning" : "")}>
                 {hasGrowth ? `Grade ${grade}` : "No growth"}
               </p>
               <p className="text-sm text-muted-foreground">{GRADE_TEXT[hasGrowth ? grade : 0]}</p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <dl className={cn("grid grid-cols-2 gap-3", !compact && "sm:grid-cols-3")}>
               <Stat label="Growth onto cornea" value={mm != null && hasGrowth ? `${mm.toFixed(1)} mm` : hasGrowth ? "not measured" : "0 mm"}
                 note={mm != null && hasGrowth ? (mm > REFERABLE_MM ? "above 2.5 mm: referable" : "below 2.5 mm") : undefined}
                 tone={mm != null && mm > REFERABLE_MM ? "bad" : undefined} />
@@ -127,13 +131,16 @@ export function GradingCard({ s }: { s: Screening }) {
               <Stat label="Left before the pupil" value={toPupilMm != null ? `${toPupilMm.toFixed(1)} mm` : "-"}
                 tone={toPupilMm != null && toPupilMm < 1 ? "bad" : undefined} />
               <Stat label="Grows in from" value={hasGrowth ? (fromLeft ? "left of photo" : "right of photo") : "-"} />
-              <Stat label="Pupil / cornea size" value={g?.r_cornea_px ? `${Math.round(ratio * 100)}%` : "-"} note="measured on the photo" />
-              <Stat label="Grade used" value={hasGrowth ? `${grade}` : "0"}
-                note={s.image_result?.asha_grade != null ? `model ${s.image_result.model_grade ?? "-"}, ASHA ${s.image_result.asha_grade}: higher is used` : "from the model"} />
+              {!compact && (
+                <>
+                  <Stat label="Pupil / cornea size" value={g?.r_cornea_px ? `${Math.round(ratio * 100)}%` : "-"} note="measured on the photo" />
+                  <Stat label="Grade used" value={hasGrowth ? `${grade}` : "0"} note={gradeSource} />
+                </>
+              )}
             </dl>
 
             {/* the same scale as a bar, with the zones and the tip */}
-            <div className="space-y-1">
+            <div className={cn("space-y-1", compact && "hidden")}>
               <div className="relative h-5 overflow-hidden rounded-full">
                 <div className="absolute inset-y-0 left-0 w-1/2" style={{ background: ZONE.g1 }} />
                 <div className="absolute inset-y-0 left-1/2 w-1/2" style={{ background: ZONE.g2 }} />
@@ -147,6 +154,7 @@ export function GradingCard({ s }: { s: Screening }) {
             </div>
 
             <p className="text-[11px] text-muted-foreground">
+              {compact && hasGrowth && <>Grade: {gradeSource}. </>}
               mm use the average cornea size (11.7 mm across), so expect about ±0.6 mm. Compare visits on the timeline rather than reading one number.
             </p>
           </div>
