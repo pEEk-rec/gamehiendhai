@@ -81,7 +81,7 @@ def analyze_bytes(data: bytes, opts: dict[str, Any] | None = None) -> dict[str, 
     if det is not None:
         if det["eye"]["score"] < gate_cfg["eye_conf_threshold"]:
             eye_reasons.append("No eye found in the photo. Fill the frame with one open eye, looking straight ahead.")
-        elif gate_cfg.get("min_eye_width_frac") and det["eye_width_frac"] < gate_cfg["min_eye_width_frac"]:
+        elif (mw := (gate_cfg.get("min_eye_width_frac") or {}).get(mode) if isinstance(gate_cfg.get("min_eye_width_frac"), dict) else gate_cfg.get("min_eye_width_frac")) and det["eye_width_frac"] < mw:
             eye_reasons.append("The eye is too small in the photo: move closer so the eye fills more of the frame.")
     # Eye cropping is applied to phone (shadow) photos only: slit-lamp photos are already close-ups and cropping them lowered accuracy
     if mode in ("shadow", "assisted") and det is not None and not eye_reasons:

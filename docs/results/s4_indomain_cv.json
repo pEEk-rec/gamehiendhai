@@ -1,0 +1,26 @@
+{
+  "n": 338,
+  "n_pos": 138,
+  "folds": 5,
+  "epochs_per_fold": 4,
+  "replay_images": 600,
+  "fine_tuned_oof_auc_ci95": [
+    0.9559,
+    0.934,
+    0.975
+  ],
+  "per_fold_auc": [
+    0.9509,
+    0.9759,
+    0.9545,
+    0.9528,
+    0.9556
+  ],
+  "c2_final_zero_shot_same_photos_auc_ci95": [
+    0.8684,
+    0.827,
+    0.906
+  ],
+  "stats_only_probe_within_S4": 0.5874,
+  "note": "In-domain estimate only: S4 is no longer an external test after this. It measures the value of ~270 local phone photos; it cannot promote the phone path."
+}

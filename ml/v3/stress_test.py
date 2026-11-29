@@ -87,7 +87,8 @@ def main() -> None:
                 eye_fail = False
                 if eye_detector.available():  # v3 gate: YOLO eye present + eye not too small (ml_models/eye_gate.json)
                     dt = eye_detector.detect(Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGR2RGB))); g = eye_detector.gate_config()
-                    eye_fail = dt["eye"]["score"] < g["eye_conf_threshold"] or (g.get("min_eye_width_frac") and dt["eye_width_frac"] < g["min_eye_width_frac"])
+                    mw = g["min_eye_width_frac"]["validated"] if isinstance(g.get("min_eye_width_frac"), dict) else g.get("min_eye_width_frac")
+                    eye_fail = dt["eye"]["score"] < g["eye_conf_threshold"] or (mw and dt["eye_width_frac"] < mw)
                 flagged.append(bool(qfail or energy[-1] > E or eye_fail))
                 preds.append({"id": f"SLID:{r['id']}", "source": "SLID", "label": r["label"], "fold": "0", "variant": f"{cname}_{k}", "model": "A", "raw_score": raw[-1],
                               "p_cal": pc[-1], "energy": energy[-1], "trust_passed": not flagged[-1]})
