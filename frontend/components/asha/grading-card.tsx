@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const CORNEA_RADIUS_MM = 5.85; // half of the average 11.7 mm corneal diameter
 const REFERABLE_MM = 2.5;
 const R = 100; // cornea radius in diagram units
+const EYE = "M -186 0 Q 0 -165 186 0 Q 0 165 -186 0 Z"; // almond outline of the open eye
 
 const ZONE = {
   g1: "#fde68a", // amber-200
@@ -34,8 +35,12 @@ export function GradingCard({ s }: { s: Screening }) {
   const ratio = g?.r_cornea_px && g?.r_pupil_px ? Math.min(0.7, Math.max(0.2, g.r_pupil_px / g.r_cornea_px)) : 0.35;
   const rp = R * ratio;
   const halfway = rp + (R - rp) / 2;
-  const fraction = measured ? Math.max(0, Math.min(1, g?.fraction_to_pupil ?? 0)) : grade ? [0, 0.25, 0.7, 1][grade] : 0;
-  const depth = fraction * (R - rp); // how far in from the limbus the tip is
+  // How far in from the limbus the tip is. Placed from the mm when measured, so
+  // the tip, the 2.5 mm line and the mm label can never disagree.
+  const depth = measured
+    ? Math.min(R - rp, (mm! / CORNEA_RADIUS_MM) * R)
+    : (grade ? [0, 0.25, 0.7, 1][grade] : 0) * (R - rp);
+  const fraction = measured && g?.fraction_to_pupil != null ? Math.max(0, Math.min(1, g.fraction_to_pupil)) : depth / (R - rp);
   const tipR = R - depth;
   const referR = R - (REFERABLE_MM / CORNEA_RADIUS_MM) * R;
   const toPupilMm = measured ? Math.max(0, ((tipR - rp) / R) * CORNEA_RADIUS_MM) : null;
@@ -45,7 +50,7 @@ export function GradingCard({ s }: { s: Screening }) {
 
   // Growth: a wedge from beyond the limbus (on the white of the eye) to the tip.
   const spread = 0.42; // radians either side of the horizontal
-  const outer = R * 1.32;
+  const outer = R * 1.75;
   const wedge = hasGrowth
     ? `M ${dir * outer * Math.cos(spread)} ${-outer * Math.sin(spread)}
        Q ${dir * (R * 0.98)} ${-R * 0.33} ${dir * tipR} 0
@@ -59,10 +64,13 @@ export function GradingCard({ s }: { s: Screening }) {
       ) : (
         <div className="grid items-center gap-5 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
           <figure className="mx-auto w-full max-w-[320px]">
-            <svg viewBox="-150 -125 300 250" className="w-full" role="img"
+            <svg viewBox="-190 -125 380 250" className="w-full" role="img"
               aria-label={hasGrowth ? `Grade ${grade}: growth ${mm ?? "?"} mm onto the cornea` : "No growth onto the cornea"}>
+              <defs>
+                <clipPath id="eye-white"><path d={EYE} /></clipPath>
+              </defs>
               {/* white of the eye */}
-              <path d="M -148 0 Q 0 -150 148 0 Q 0 150 -148 0 Z" fill="#f8fafc" stroke="#cbd5e1" />
+              <path d={EYE} fill="#f8fafc" stroke="#cbd5e1" />
               {/* grade zones: outer half, inner half, pupil */}
               <circle r={R} fill={ZONE.g1} />
               <circle r={halfway} fill={ZONE.g2} />
@@ -73,7 +81,9 @@ export function GradingCard({ s }: { s: Screening }) {
               <circle r={R} fill="none" stroke="#64748b" strokeWidth={2} />
               {hasGrowth && (
                 <>
-                  <path d={wedge} fill="#ef4444" fillOpacity={0.55} stroke="#dc2626" strokeWidth={2} />
+                  <g clipPath="url(#eye-white)">
+                    <path d={wedge} fill="#ef4444" fillOpacity={0.55} stroke="#dc2626" strokeWidth={2} />
+                  </g>
                   {/* measurement: limbus -> tip */}
                   <line x1={dir * R} y1={-R * 0.78} x2={dir * R} y2={-6} stroke="#0f172a" strokeWidth={1} strokeDasharray="2 2" />
                   <line x1={dir * tipR} y1={-R * 0.78} x2={dir * tipR} y2={-6} stroke="#0f172a" strokeWidth={1} strokeDasharray="2 2" />

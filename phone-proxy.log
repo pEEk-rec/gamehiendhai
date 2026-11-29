@@ -1,0 +1,5 @@
+
+> frontend@0.1.0 phone
+> test -f certificates/dev-cert.pem || npm run phone-cert; node scripts/https-proxy.mjs
+
+HTTPS for phones: https://<this Mac's Wi-Fi IP>:3443  ->  http://localhost:3000
