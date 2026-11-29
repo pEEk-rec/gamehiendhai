@@ -16,6 +16,8 @@ Status of each number is marked: **provisional** = fitted on one validation fold
 | `exposure_band` | no | `low` \| `high` | from the questionnaire sun-exposure score (drives re-screen interval) |
 | `previous_mm` | no | number | encroachment (mm) at the previous visit, to compute `growth_mm` |
 | `blurred_vision` | no | `true` \| `false` | questionnaire answer, used by the priority rules |
+| `eye_side` | no | `left` \| `right` | which eye was photographed: turns LimbusScan's clock position into nasal / temporal |
+| `symptoms` | no | comma list: `redness,irritation,watering,growth_noticed` | a suspected early lesion with symptoms gets `monitor_3m` instead of `monitor` |
 
 The ASHA screening response will carry the same block of new fields (same names, same meaning) once the frontend agrees where to read it;
 until then they are on `/api/demo/analyze` only.
@@ -49,14 +51,19 @@ until then they are on `/api/demo/analyze` only.
 
 | `case_id` | string (shadow mode only) | random id of the logged shadow case; send it back with the doctor's label (see Shadow endpoints). Absent in `validated` mode |
 
+| `mm_method` | `"grading_circle"` \| null | which measurement `mm` comes from (the validated grading). There is ONE mm value in the response |
+| `limbus_scan` | object \| null | LimbusScan (only when the eye passed the trust gate): `clock_position` (photo orientation, 12 = top, 3 = right), `side` (`nasal` \| `temporal` \| `superior` \| `inferior` \| null without `eye_side`), `angular_extent_deg`, `profile_relative_every_10deg` (36 values, 0..1: SHAPE of the lesion around the limbus, not mm), `strip_png` (unwrapped limbus), `overlay_png` (clock face on the photo with the lesion head and the one mm value; null if no lesion crosses the limbus), `legend`, `limbus` (fitted ellipse) |
+
+**LimbusScan shows where and how wide, never a second mm number.** Its robust limbus fit halves the limbus error against expert outlines (0.42 -> 0.21 mm), but its own depth definition reads about 0.66 mm shallower than the validated grading that the 2.5 mm referral line uses, so the app shows and acts on the grading mm only. Depth-profile chart (frontend): plot `profile_relative_every_10deg` around the clock (shape only).
+
 ### Tiers (first matching rule wins; `ai_tier_estimate` always uses these rules)
 
 | # | Condition | `tier` | `tier_label` | `next_visit` |
 |---|---|---|---|---|
 | 1 | trust gate fails | `retake` | Retake / cannot assess | now |
 | 2 | `mm > 3.0` OR grade >= 2 OR `growth_is_real` OR (`blurred_vision` and suspected) | `refer` | Refer | per local referral pathway (teleophthalmology / district hospital) |
-| 3 | `mm_borderline` OR `consistency.status == "disagree"` | `doctor_review` | Doctor review | after doctor review |
-| 4 | suspected, `mm < 2.0`, `exposure_band == "high"` | `monitor_3m` | Monitor (3 months) | 3 months |
+| 3 | `mm_borderline` OR `consistency.status == "disagree"` OR (suspected and LimbusScan `side == "temporal"`: pterygium is usually nasal) | `doctor_review` | Doctor review | after doctor review |
+| 4 | suspected, `mm < 2.0`, and (`exposure_band == "high"` or any `symptoms`) | `monitor_3m` | Monitor (3 months) | 3 months |
 | 5 | suspected, `mm < 2.0` | `monitor` | Monitor | 6 months |
 | 6 | not suspected, `exposure_band == "high"` | `rescreen_12m` | Re-screen in 12 months | 12 months |
 | 7 | not suspected | `routine` | Routine | routine |

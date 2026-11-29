@@ -93,8 +93,12 @@ def consistency(*, p_cal: float, lesion: bool, mm: float | None) -> dict[str, st
     return {"status": "ok", "detail": "Classifier and segmenter agree."}
 
 
+SYMPTOMS = {"redness": "redness", "irritation": "irritation / foreign-body feeling", "watering": "watering", "growth_noticed": "growth noticed by the person"}
+
+
 def _rules(*, trust: dict[str, Any], p_cal: float | None, grading: dict[str, Any], growth_mm: float | None,
-           blurred: bool | None, exposure_band: str | None) -> tuple[str, list[str], dict[str, Any]]:
+           blurred: bool | None, exposure_band: str | None, atypical_location: bool = False,
+           symptoms: list[str] | None = None) -> tuple[str, list[str], dict[str, Any]]:
     """First matching rule wins (docs/contracts.md). Returns (tier, reasons, derived fields)."""
     th = calibration()["thresholds"]
     lesion = bool(grading.get("pterygium_found"))
@@ -126,11 +130,17 @@ def _rules(*, trust: dict[str, Any], p_cal: float | None, grading: dict[str, Any
         return "doctor_review", [f"About {mm:.1f} mm onto the cornea: too close to the {REFERABLE_MM} mm referral line to call"], derived
     if cons["status"] == "disagree":
         return "doctor_review", [cons["detail"]], derived
+    if suspected and atypical_location:  # eye side known + LimbusScan places the lesion on the temporal side
+        return "doctor_review", ["Lesion is on the temporal side of the eye; pterygium is usually nasal, so a doctor should look"], derived
 
     high = exposure_band == "high"
+    sym = [SYMPTOMS[s] for s in (symptoms or []) if s in SYMPTOMS]
     if suspected:
         size = "no measurable growth onto the cornea" if mm is None else f"about {mm:.1f} mm onto the cornea"
-        return ("monitor_3m" if high else "monitor"), [f"Suspected early pterygium ({size}); under the referral size",
+        first = f"Suspected early pterygium ({size}); under the referral size"
+        if sym:  # symptomatic early lesion: shorter follow-up (small extension of the blurred-vision rule)
+            return "monitor_3m", [first, "Symptoms reported (" + ", ".join(sym) + "): shorter follow-up; advise lubricating drops and UV protection"], derived
+        return ("monitor_3m" if high else "monitor"), [first,
                                                       "High sun exposure: shorter follow-up; advise side-shielded sunglasses" if high else "Re-photograph to check for growth; advise UV protection"], derived
     if high:
         return "rescreen_12m", ["No pterygium seen", "High sun-exposure profile: re-screen in 12 months, advise protection"], derived
@@ -138,8 +148,10 @@ def _rules(*, trust: dict[str, Any], p_cal: float | None, grading: dict[str, Any
 
 
 def decide(*, mode: str, trust: dict[str, Any], p_cal: float | None, grading: dict[str, Any], growth_mm: float | None = None,
-           blurred: bool | None = None, exposure_band: str | None = None) -> dict[str, Any]:
-    ai_tier, ai_reasons, derived = _rules(trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth_mm, blurred=blurred, exposure_band=exposure_band)
+           blurred: bool | None = None, exposure_band: str | None = None, atypical_location: bool = False,
+           symptoms: list[str] | None = None) -> dict[str, Any]:
+    ai_tier, ai_reasons, derived = _rules(trust=trust, p_cal=p_cal, grading=grading, growth_mm=growth_mm, blurred=blurred, exposure_band=exposure_band,
+                                          atypical_location=atypical_location, symptoms=symptoms)
     if mode == "shadow" and ai_tier != "retake":
         tier = "doctor_review"
         reasons = ["Phone photo: the AI estimate is not yet validated, so a doctor reviews it",

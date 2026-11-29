@@ -118,6 +118,7 @@ def main() -> None:
         if sel >= best: best, best_state = sel, {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
     model.load_state_dict(best_state)
     v2.export_onnx(model, out_dir / "classifier.onnx", (1, 3, H, W))
+    model = model.to(dev).float()  # export_onnx moved it to the CPU
     # test: the whole held-out source, or (final model) the internal test buckets
     if a.holdout != "none":
         test = [r for r in rows if r["source"] == a.holdout]

@@ -18,7 +18,7 @@ import math
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 CORNEA_MM = 11.7
 RHO_OUT, RHO_IN, N_THETA, N_RHO = 1.35, 0.15, 360, 120
@@ -180,15 +180,58 @@ def scan(rgb: np.ndarray, labels: np.ndarray, ell: dict | None = None) -> dict[s
     im = Image.fromarray(tint).resize((720, 2 * N_RHO), Image.BILINEAR); d = ImageDraw.Draw(im)
     y_limbus = int(round((RHO_OUT - 1.0) / (RHO_OUT - RHO_IN) * 2 * N_RHO))
     d.line([(0, y_limbus), (720, y_limbus)], fill=(80, 220, 120), width=2)
-    y_ref = int(round((RHO_OUT - (1 - 2.5 / (CORNEA_MM / 2))) / (RHO_OUT - RHO_IN) * 2 * N_RHO))
-    for x in range(0, 720, 12): d.line([(x, y_ref), (x + 6, y_ref)], fill=(255, 230, 0), width=1)
     for hr in range(12):
         x = int(hr * 60); d.line([(x, 0), (x, 8)], fill=(255, 255, 255), width=2); d.text((x + 3, 9), str(hr or 12), fill=(255, 255, 255))
     buf = io.BytesIO(); im.save(buf, "PNG")
+    prof = [float(mm[i:i + 10].max()) for i in range(0, N_THETA, 10)]
     return {
-        "max_mm": round(max_mm, 2), "clock_position": round(float(clock), 1), "angular_extent_deg": extent,
-        "profile_mm_every_10deg": [round(float(mm[i:i + 10].max()), 2) for i in range(0, N_THETA, 10)],
+        # max_mm / profile_mm are LimbusScan's OWN depth definition (reads ~0.66 mm shallower than the validated grading); kept for evaluation
+        # scripts, stripped from the API response so the app shows ONE mm value (the validated grading value).
+        "max_mm": round(max_mm, 2), "profile_mm_every_10deg": [round(v, 2) for v in prof],
+        "clock_position": round(float(clock), 1), "angular_extent_deg": extent, "peak_deg": k,
+        "profile_relative_every_10deg": [round(v / max_mm, 3) if max_mm > 0 else 0.0 for v in prof],
         "limbus": {kk: round(v, 2) if isinstance(v, float) else v for kk, v in ell.items()},
         "strip_png": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
-        "legend": "Unwrapped limbus: left to right = clock hours (photo orientation: 12 top, 3 right). Green line = limbus; yellow dashes = 2.5 mm referral depth; red = lesion.",
+        "legend": "Unwrapped limbus: left to right = clock hours (photo orientation: 12 top, 3 right). Green line = limbus; red = lesion, depth downwards.",
+        "_depth_frac": depth,
     }
+
+
+def side_of(peak_deg: int, eye_side: str | None) -> str | None:
+    """Clock position (photo orientation, camera facing the person) -> anatomical side. Right eye: the nose is on the photo's right."""
+    if eye_side not in ("left", "right"):
+        return None
+    a = peak_deg % 360
+    if a < 25 or a > 335: return "superior"
+    if 155 < a < 205: return "inferior"
+    on_photo_right = 0 < a < 180
+    return "nasal" if on_photo_right == (eye_side == "right") else "temporal"
+
+
+def overlay(photo: Image.Image, label_shape: tuple[int, int], s: dict, text: str) -> str:
+    """Clock face on the photo: fitted limbus, 12 hour ticks, lesion tint, arrow from the limbus to the lesion head, one text label."""
+    view = photo.convert("RGB").copy(); W, H = view.size; lh, lw = label_shape; sx, sy = W / lw, H / lh
+    e = s["limbus"]; cx, cy, a, b, th = e["cx"], e["cy"], e["a"], e["b"], e["theta"]
+    def pt(angle_deg: float, rho: float):
+        t = math.radians(angle_deg) - math.pi / 2; phi = t - th
+        re = a * b / math.sqrt((b * math.cos(phi)) ** 2 + (a * math.sin(phi)) ** 2)
+        return (cx + rho * re * math.cos(t)) * sx, (cy + rho * re * math.sin(t)) * sy
+    d = ImageDraw.Draw(view)
+    try:
+        font, small = ImageFont.load_default(size=max(16, W // 40)), ImageFont.load_default(size=max(13, W // 60))
+    except TypeError:  # older Pillow: fixed-size default font
+        font = small = ImageFont.load_default()
+    ring = [pt(t, 1.0) for t in range(0, 361, 3)]
+    d.line(ring, fill=(80, 220, 120), width=max(2, W // 300))
+    for hr in range(12):
+        x0, y0 = pt(hr * 30, 1.0); x1, y1 = pt(hr * 30, 1.12); d.line([(x0, y0), (x1, y1)], fill=(255, 255, 255), width=max(2, W // 400))
+        xt, yt = pt(hr * 30, 1.24); d.text((xt - 6, yt - 8), str(hr or 12), fill=(255, 255, 255), font=small)
+    k = s["peak_deg"]; rho_head = 1.0 - float(s["_depth_frac"][k])
+    (xa, ya), (xb, yb) = pt(k, 1.32), pt(k, max(rho_head, 0.2))
+    d.line([(xa, ya), (xb, yb)], fill=(255, 230, 0), width=max(3, W // 250)); r = max(4, W // 150)
+    d.ellipse([xb - r, yb - r, xb + r, yb + r], fill=(255, 230, 0))
+    tx, ty = min(max(xa - 60, 4), W - 260), min(max(ya - 22, 4), H - 24)
+    x0b, y0b, x1b, y1b = d.textbbox((tx, ty), text, font=font)
+    d.rectangle([x0b - 6, y0b - 4, x1b + 6, y1b + 4], fill=(0, 0, 0)); d.text((tx, ty), text, fill=(255, 230, 0), font=font)
+    buf = io.BytesIO(); view.save(buf, "JPEG", quality=88)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
