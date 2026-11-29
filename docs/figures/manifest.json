@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29 06:52",
+  "generated": "2026-11-29 09:50",
   "figures": [
     {
       "id": "H1_data_map",
@@ -12,7 +12,7 @@
         "backend/app/ml_models/pterygium_risk_model.json (n_train)",
         "docs/results/phone_pool_audit.json (if present)"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "H2_audit_waterfall",
@@ -23,7 +23,7 @@
         "ml/data/external/clean_index.csv",
         "docs/results/external_audit.md"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "H3_roc_internal_vs_external",
@@ -35,7 +35,7 @@
         "ml/v3/preds/eval_A.csv",
         "ml/v3/preds/eval_G2.csv"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "H4_shortcut_audit",
@@ -49,7 +49,18 @@
         "ml/v3/preds/eval_G2.csv",
         "ml/v3/preds/calibration_slid_A.csv"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
+    },
+    {
+      "id": "H5_loso_heatmap",
+      "file": "H5_loso_heatmap.png",
+      "title": "On sources it never saw, C2 does not beat photo statistics: SLID 0.74 vs 0.74; S3 0.94 vs 0.94",
+      "caption": "Leave-one-source-out AUC of C2 per held-out source, against the photo-statistics baseline on the same source.",
+      "sources": [
+        "docs/results/c2_holdout_SLID.json",
+        "docs/results/c2_holdout_S3.json"
+      ],
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "H6_decision_chart",
@@ -60,7 +71,7 @@
         "ml/v3/preds/calibration_slid_A.csv",
         "backend/app/ml_models/calibration.json"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "H7_measurement_prod",
@@ -70,7 +81,7 @@
       "sources": [
         "ml/v3/preds/measure_prod.csv"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "H8_camp_funnel",
@@ -80,21 +91,42 @@
       "sources": [
         "docs/results/camp_simulation.json"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
+    },
+    {
+      "id": "H9_s4_finalists",
+      "file": "H9_s4_finalists.png",
+      "title": "Sealed Brazilian phone set: the pre-registered candidate (C3) scores 0.85, so the phone path is promoted; with local photos (in-domain CV) 0.96",
+      "caption": "S4 AUC of every finalist with the pre-registered candidate highlighted, the promotion line and the photo-statistics baseline; plus the in-domain fine-tuning estimate.",
+      "sources": [
+        "docs/results/q4_s4_report.json",
+        "docs/results/q4_preregistration.json",
+        "docs/results/s4_indomain_cv.json"
+      ],
+      "generated": "2026-11-29 09:50"
+    },
+    {
+      "id": "H10_limbus_accuracy",
+      "file": "H10_limbus_accuracy.png",
+      "title": "LimbusScan's robust limbus fit halves the measurement error against expert outlines (0.42 -> 0.21 mm)",
+      "caption": "Limbus centre and radius error against expert annotation, current vs robust fit, and the resulting lesion-depth error.",
+      "sources": [
+        "docs/results/limbus_eval.json"
+      ],
+      "generated": "2026-11-29 09:50"
     },
     {
       "id": "S1_stress_test",
       "file": "S1_stress_test.png",
-      "title": "Robust to blur, low light, JPEG and glare (AUC >= 0.97); fails when the eye is small in the frame (AUC 0.73 at 45% scale) and the gate flags only 1% of those photos",
-      "caption": "AUC against corruption severity (blur, low light, JPEG, glare, small eye in frame) and the share of photos the gate sends to retake.",
+      "title": "Robust to blur, low light, JPEG and glare (AUC >= 0.97); when the eye is too small (AUC 0.73 at 45% scale) the new eye-size check refuses 100% of those photos (before: 1%)",
+      "caption": "AUC against corruption severity and the share of photos the gate sends to retake, before and after adding the eye-size check.",
       "sources": [
         "docs/results/stress_test.json",
+        "docs/results/stress_test_v3gate.json",
         "ml/v3/preds/stress_A.csv"
       ],
-      "generated": "2026-11-29 06:52"
+      "generated": "2026-11-29 09:50"
     }
   ],
-  "pending": [
-    "H5_loso_heatmap (needs docs/results/loso_results.json from the candidate runs)"
-  ]
+  "pending": []
 }
