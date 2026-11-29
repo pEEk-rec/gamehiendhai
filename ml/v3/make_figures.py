@@ -85,7 +85,8 @@ def h1():
     n_icmr = json.loads((ROOT / "backend/app/ml_models/pterygium_risk_model.json").read_text())["n_train"]
     by = {s: [r for r in ci if r["source"] == s] for s in ("S2", "S3", "S4")}
     pool = RES / "phone_pool_audit.json"
-    pool_txt = "audit pending" if not pool.exists() else "audited"
+    pj = json.loads(pool.read_text()) if pool.exists() else None
+    pool_txt = "audit pending" if pj is None else f"{pj['total_files']:,} files -> {pj['total_kept']:,} kept"
     src = [("SLID (slit-lamp)", f"{n_slid:,} photos", "train + sealed test fold", BLUE),
            ("S2 (slit-lamp, masks)", f"{len(by['S2']):,} files -> {len({r['cluster'] for r in by['S2']}):,} unique", "segmenter only", BLUE),
            ("S3 (phone-style)", f"{len(by['S3']):,} files -> {len({r['cluster'] for r in by['S3']}):,} unique", "train + held-out clusters", ORANGE),
@@ -112,28 +113,36 @@ def h1():
 # ------------------------------------------------------------------ H2 audit waterfall
 def h2():
     ci = list(csv.DictReader(open(ROOT / "ml/data/external/clean_index.csv")))
-    cats = [("Kept", lambda r: r["keep"] == "1", BLUE), ("Augmented copies removed", lambda r: "copy" in r["reason"], ORANGE),
-            ("No mask / unknown label", lambda r: "unknown" in r["reason"], GRAY),
-            ("Overlap with training / other source", lambda r: "overlaps" in r["reason"], MAGENTA)]
+    pool_csv = ROOT / "ml/data/phone_pool/clean_index_phone.csv"
+    if pool_csv.exists():
+        for r in csv.DictReader(open(pool_csv, encoding="utf-8")):
+            ci.append({"source": "POOL_" + r["set"], "keep": r["keep"], "reason": r["reason"]})
+    cats = [("Kept", lambda r: r["keep"] == "1", BLUE),
+            ("Augmented copies removed", lambda r: "copy" in r["reason"] or "near-duplicate" in r["reason"], ORANGE),
+            ("Duplicate of another pool set", lambda r: "another pool set" in r["reason"], AQUA),
+            ("No mask / unknown label", lambda r: "unknown" in r["reason"] or "no annotation" in r["reason"], GRAY),
+            ("Overlap with another source (mostly S3)", lambda r: "overlaps" in r["reason"], MAGENTA)]
     fig = new_fig("", "")
     ax = fig.add_axes([0.14, 0.14, 0.80, 0.62])
     tot_all = drop_all = 0
-    for i, s in enumerate(("S4", "S3", "S2")):
+    order = tuple(s for s in ("S4", "S3", "S2", "POOL_eyedisease", "POOL_allwithouttest", "POOL_mongta") if any(r["source"] == s for r in ci))
+    for i, s in enumerate(order):
         rs = [r for r in ci if r["source"] == s]; left = 0
         for name, fn, col in cats:
             k = sum(fn(r) for r in rs)
             if k:
                 ax.barh(i, k, left=left, color=col, height=0.55, edgecolor="white", linewidth=2)
-                if k > len(rs) * 0.06: ax.text(left + k / 2, i, f"{k:,}", ha="center", va="center", color="white" if col != GRAY else INK, fontsize=15, weight="bold")
+                if k > 0.04 * max(sum(1 for r in ci if r["source"] == t) for t in order): ax.text(left + k / 2, i, f"{k:,}", ha="center", va="center", color="white" if col != GRAY else INK, fontsize=15, weight="bold")
             left += k
         ax.text(left + 15, i, f"{len(rs):,} files", va="center", fontsize=15, color=SUB)
         tot_all += len(rs); drop_all += sum(1 for r in rs if r["keep"] != "1")
-    ax.set_yticks(range(3), ["S4  Brazil phone", "S3  phone-style", "S2  slit-lamp masks"], fontsize=16, color=INK)
+    names = {"S4": "S4  Brazil phone", "S3": "S3  phone-style", "S2": "S2  slit-lamp masks", "POOL_eyedisease": "Pool: Eye Disease Det.", "POOL_allwithouttest": "Pool: allwithouttest", "POOL_mongta": "Pool: SE_Mongta"}
+    ax.set_yticks(range(len(order)), [names[s] for s in order], fontsize=16, color=INK)
     ax.set_xlabel("images"); ax.grid(axis="x", color=GRID); ax.set_axisbelow(True); ax.spines["left"].set_visible(False); ax.tick_params(axis="y", length=0)
     used = [(n_, c_) for n_, f_, c_ in cats if any(f_(r) for r in ci)]
     ax.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c_) for _, c_ in used], labels=[n_ for n_, _ in used], loc="lower right", frameon=False, fontsize=14)
-    title = f"{100 * drop_all / tot_all:.0f}% of the public images we downloaded were augmented copies or unlabeled"
-    set_title(fig, title, "Per source: raw files -> what survives the audit. Near-duplicates found with a mirror-aware perceptual hash; copies grouped before any split.")
+    title = f"{100 * drop_all / tot_all:.0f}% of the {tot_all:,} public images we downloaded did not survive the audit: copies, duplicates, overlaps, no label"
+    set_title(fig, title, "Per source: raw files -> what survives. Near-duplicates found with a mirror-aware perceptual hash; copies grouped before any split; the pool's pterygium photos are mostly S3's.")
     save(fig, "H2_audit_waterfall", title, "What the audit removed from each public source. Copies are grouped with their original so they cannot leak across train and test.",
          ["ml/data/external/clean_index.csv", "docs/results/external_audit.md"])
 

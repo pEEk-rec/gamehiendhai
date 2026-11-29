@@ -44,7 +44,7 @@ def eye_stats(dets):
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(); ap.add_argument("--weights", default=str(ROOT / "ml/v3/runs/YOLO/r1/weights/best.pt")); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument("--weights", default=str(ROOT / "ml/v3/runs/YOLO/r1/weights/best.pt")); ap.add_argument("--name", default="r1"); a = ap.parse_args()
     from ultralytics import YOLO
     m = YOLO(a.weights); out: dict = {"weights": a.weights}
     s4 = [r for r in csv.DictReader(open(EXT / "clean_index.csv")) if r["source"] == "S4" and r["keep"] == "1"]
@@ -108,8 +108,8 @@ def main() -> None:
             cv2.rectangle(im, (int(bb[0] * w), int(bb[1] * h)), (int(bb[2] * w), int(bb[3] * h)), col, 3)
             cv2.putText(im, f"{'eye' if cc == EYE else 'pter'} {ss:.2f}", (int(bb[0] * w) + 4, int(bb[1] * h) + 22), 0, 0.7, col, 2)
         tiles.append(cv2.resize(im, (256, 256)))
-    cv2.imwrite(str(ROOT / "docs/results/yolo_s4_detections.jpg"), np.vstack([np.hstack(tiles[k:k + 5]) for k in (0, 5, 10)]))
-    (ROOT / "docs/results/yolo_eval_r1.json").write_text(json.dumps(out, indent=2))
+    cv2.imwrite(str(ROOT / "docs/results" / f"yolo_s4_detections_{a.name}.jpg"), np.vstack([np.hstack(tiles[k:k + 5]) for k in (0, 5, 10)]))
+    (ROOT / "docs/results" / f"yolo_eval_{a.name}.json").write_text(json.dumps(out, indent=2))
     print(json.dumps(out, indent=2))
 
 

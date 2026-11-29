@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-29 05:01",
+  "generated": "2026-11-29 06:52",
   "figures": [
     {
       "id": "H1_data_map",
@@ -12,18 +12,18 @@
         "backend/app/ml_models/pterygium_risk_model.json (n_train)",
         "docs/results/phone_pool_audit.json (if present)"
       ],
-      "generated": "2026-11-29 05:00"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "H2_audit_waterfall",
       "file": "H2_audit_waterfall.png",
-      "title": "52% of the public images we downloaded were augmented copies or unlabeled",
+      "title": "78% of the 24,057 public images we downloaded did not survive the audit: copies, duplicates, overlaps, no label",
       "caption": "What the audit removed from each public source. Copies are grouped with their original so they cannot leak across train and test.",
       "sources": [
         "ml/data/external/clean_index.csv",
         "docs/results/external_audit.md"
       ],
-      "generated": "2026-11-29 05:00"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "H3_roc_internal_vs_external",
@@ -35,7 +35,7 @@
         "ml/v3/preds/eval_A.csv",
         "ml/v3/preds/eval_G2.csv"
       ],
-      "generated": "2026-11-29 05:01"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "H4_shortcut_audit",
@@ -49,7 +49,7 @@
         "ml/v3/preds/eval_G2.csv",
         "ml/v3/preds/calibration_slid_A.csv"
       ],
-      "generated": "2026-11-29 05:01"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "H6_decision_chart",
@@ -60,7 +60,7 @@
         "ml/v3/preds/calibration_slid_A.csv",
         "backend/app/ml_models/calibration.json"
       ],
-      "generated": "2026-11-29 05:01"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "H7_measurement_prod",
@@ -70,7 +70,7 @@
       "sources": [
         "ml/v3/preds/measure_prod.csv"
       ],
-      "generated": "2026-11-29 05:01"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "H8_camp_funnel",
@@ -80,7 +80,7 @@
       "sources": [
         "docs/results/camp_simulation.json"
       ],
-      "generated": "2026-11-29 05:01"
+      "generated": "2026-11-29 06:52"
     },
     {
       "id": "S1_stress_test",
@@ -91,7 +91,7 @@
         "docs/results/stress_test.json",
         "ml/v3/preds/stress_A.csv"
       ],
-      "generated": "2026-11-29 05:01"
+      "generated": "2026-11-29 06:52"
     }
   ],
   "pending": [

@@ -42,7 +42,8 @@ def crop_from_box(img: np.ndarray, box) -> tuple[np.ndarray, str]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(); ap.add_argument("--weights", default=str(ROOT / "ml/v3/runs/YOLO/r1/weights/best.pt")); a = ap.parse_args()
+    r2 = ROOT / "ml/v3/runs/YOLO/r2/weights/best.pt"
+    ap = argparse.ArgumentParser(); ap.add_argument("--weights", default=str(r2 if r2.exists() else ROOT / "ml/v3/runs/YOLO/r1/weights/best.pt")); a = ap.parse_args()
     from ultralytics import YOLO
     m = YOLO(a.weights)
     items = []  # (source, id, path, label, fold, cluster)
@@ -54,6 +55,13 @@ def main() -> None:
             b = bucket(r["cluster"])
             fold = "-1" if (r["source"] == "S3" and b == 0) else str(b) if r["source"] == "S3" else "S4_SEALED"
             items.append((r["source"], f"{r['source'].lower()}_{Path(r['file']).stem[:60]}", EXT / r["file"], r["label"], fold, r["cluster"]))
+    pool_idx = ROOT / "ml/data/phone_pool/clean_index_phone.csv"
+    if pool_idx.exists():  # audited, de-duplicated phone pool; classes: pterygium vs other (normal and the other diseases); no pinguecula exists in these sets
+        for r in csv.DictReader(open(pool_idx, encoding="utf-8")):
+            if r["keep"] == "1":
+                b = int(r["bucket"]); fold = "-1" if b == 0 else str(b)
+                items.append(("POOL", f"pool_{r['set']}_{Path(r['file']).stem[:50]}", ROOT / "ml/data/phone_pool/x" / r["file"],
+                              "pterygium" if r["label"] == "pterygium" else "other", fold, r["group"]))
     if OUT.exists(): shutil.rmtree(OUT)
     rows = []
     for i in range(0, len(items), 32):
